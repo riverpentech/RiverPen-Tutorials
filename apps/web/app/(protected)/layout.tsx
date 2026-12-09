@@ -1,0 +1,27 @@
+import { Suspense, type ReactNode } from "react";
+import { redirect } from "next/navigation";
+
+import DashboardShell from "@/components/dashboard/DashboardShell";
+import { getCurrentUser } from "@/lib/server-auth";
+
+async function ProtectedContent({ children }: { children: ReactNode }) {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    redirect("/signin");
+  }
+
+  return <DashboardShell user={user}>{children}</DashboardShell>;
+}
+
+export default function ProtectedLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-muted/30" />}>
+      <ProtectedContent>{children}</ProtectedContent>
+    </Suspense>
+  );
+}
