@@ -1,3 +1,6 @@
+"use client";
+
+import { useServerQuery, useMutation, useQueryClient, useNavigate } from "@/lib/legacy-api-compat";
 import { Bell, CheckCheck } from "lucide-react";
 import { listMyNotifications, markNotificationsRead } from "@/files/engagement.functions";
 import PageHeader from "@/components/shared/PageHeader";
@@ -6,7 +9,7 @@ import EmptyState from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 
-function NotificationsPage() {
+export default function NotificationsPage() {
   const { data, isLoading } = useServerQuery(listMyNotifications, ["notifications"]);
   const markRead = markNotificationsRead;
   const queryClient = useQueryClient();

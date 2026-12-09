@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import { Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -7,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { apiUpload } from "@/lib/api-client";
 
 const TYPES = [
     ["video", "Video"],
@@ -37,8 +40,8 @@ export default function LessonDialog({ open, onOpenChange, lesson, onSave, savin
         if (!file) return;
         setUploading(true);
         try {
-            const { file_uri } = await integrations.Core.UploadPrivateFile({ file });
-            set("media_url", file_uri);
+            const uploaded = await apiUpload(file, "private");
+            set("media_url", uploaded.id);
             toast.success("File uploaded to protected storage.");
         } catch {
             toast.error("The file could not be uploaded.");

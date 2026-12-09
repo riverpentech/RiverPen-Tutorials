@@ -1,3 +1,6 @@
+"use client";
+
+import { useServerQuery, useServerFn, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-function CategoriesPage() {
+export default function CategoriesPage() {
   const { data, isLoading } = useServerQuery(listCategoriesForAdmin, ["admin-categories"], {});
   const save = useServerFn(saveCategory);
   const remove = useServerFn(deleteCategory);
@@ -32,7 +35,7 @@ function CategoriesPage() {
     onError: (error) => toast.error(error?.message || "The category could not be saved."),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation<string>({
     mutationFn: (categoryId) => remove({ data: { categoryId } }),
     onSuccess: () => { toast.success("Category deleted."); refresh(); },
     onError: (error) => toast.error(error?.message || "The category could not be deleted."),

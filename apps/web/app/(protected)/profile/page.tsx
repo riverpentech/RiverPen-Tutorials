@@ -1,7 +1,12 @@
-import { useEffect, useState } from "react";
+"use client";
+
+import { useMutation, useQueryClient } from "@/lib/legacy-api-compat";
+import Link from "next/link";
+import { useState } from "react";
 import { GraduationCap, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { updateMyProfile } from "@/files/instructor.functions";
+import { useAuth } from "@/lib/auth-context";
 import PageHeader from "@/components/shared/PageHeader";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -9,21 +14,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-function ProfilePage() {
+export default function ProfilePage() {
   const { user, refresh } = useAuth();
-  const [form, setForm] = useState({ full_name: "", headline: "", bio: "", phone: "" });
+  return <ProfileForm key={user?.id ?? "profile"} user={user} refresh={refresh} />;
+}
+
+function ProfileForm({ user, refresh }) {
+  const [form, setForm] = useState(() => ({
+    full_name: user?.full_name || "",
+    headline: user?.headline || "",
+    bio: user?.bio || "",
+    phone: user?.phone || "",
+  }));
   const save = (updateMyProfile);
   const queryClient = useQueryClient();
-
-  useEffect(() => {
-    if (!user) return;
-    setForm({
-      full_name: user.full_name || "",
-      headline: user.headline || "",
-      bio: user.bio || "",
-      phone: user.phone || "",
-    });
-  }, [user?.id]);
 
   const mutation = useMutation({
     mutationFn: () => save({ data: form }),
@@ -35,7 +39,7 @@ function ProfilePage() {
     onError: (error) => toast.error(error?.message || "Your profile could not be saved."),
   });
 
-  const isInstructor = Boolean(user?.is_instructor) || user?.role === "admin";
+  const isInstructor = Boolean(user?.is_instructor) || user?.role === "ADMIN";
 
   return (
     <div className="space-y-6">
@@ -98,11 +102,11 @@ function ProfilePage() {
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <StatusBadge status={user?.account_status || "active"} />
               <span className="rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold capitalize text-muted-foreground">
-                {user?.role === "admin" ? "Administrator" : isInstructor ? "Instructor" : "Learner"}
+                {user?.role === "ADMIN" ? "Administrator" : isInstructor ? "Instructor" : "Learner"}
               </span>
             </div>
             <div className="mt-4 space-y-2 border-t border-border/70 pt-3">
-              <Link to="/mfa" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+              <Link href="/mfa" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
                 <ShieldCheck className="h-4 w-4" /> Two-factor authentication
               </Link>
             </div>
@@ -117,7 +121,7 @@ function ProfilePage() {
                 Apply with your professional background and credentials. An administrator verifies every application.
               </p>
               <Button asChild size="sm" className="mt-4 w-full">
-                <Link to="/instructor/apply">Start an application</Link>
+                <Link href="/instructor/apply">Start an application</Link>
               </Button>
             </div>
           )}

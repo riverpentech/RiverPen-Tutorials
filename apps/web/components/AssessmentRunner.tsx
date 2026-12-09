@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+"use client";
+
+import { useServerQuery, useServerFn, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -62,13 +65,13 @@ function QuestionField({ question, value, onChange }) {
     );
 }
 
-export default function AssessmentRunner({ assessmentId }) {
+export default function AssessmentRunner({ assessmentId }: { assessmentId: string }) {
     const queryClient = useQueryClient();
     const start = useServerFn(startAssessmentAttempt);
     const submit = useServerFn(submitAssessmentAttempt);
     const [attemptId, setAttemptId] = useState(null);
     const [startError, setStartError] = useState(null);
-    const [answers, setAnswers] = useState({});
+    const [answerDrafts, setAnswerDrafts] = useState({});
     const [result, setResult] = useState(null);
     const [now, setNow] = useState(() => Date.now());
 
@@ -98,12 +101,10 @@ export default function AssessmentRunner({ assessmentId }) {
         return () => clearInterval(timer);
     }, []);
 
-    useEffect(() => {
-        if (!data?.attempt?.answers?.length) return;
-        const seeded = {};
-        for (const entry of data.attempt.answers) seeded[entry.question_id] = entry.answer;
-        setAnswers((current) => (Object.keys(current).length ? current : seeded));
-    }, [data?.attempt?.id, data?.attempt?.answers]);
+    const savedAnswers = Object.fromEntries(
+        (data?.attempt?.answers ?? []).map((entry) => [entry.question_id, entry.answer]),
+    );
+    const answers = { ...savedAnswers, ...answerDrafts };
 
     const mutation = useMutation({
         mutationFn: () =>
@@ -122,10 +123,9 @@ export default function AssessmentRunner({ assessmentId }) {
         onError: (error) => toast.error(error?.message || "Your attempt could not be submitted."),
     });
 
-    const remaining = useMemo(() => {
-        if (!data?.deadline) return null;
-        return Math.max(0, new Date(data.deadline).getTime() - now);
-    }, [data?.deadline, now]);
+    const remaining = data?.deadline
+        ? Math.max(0, new Date(data.deadline).getTime() - now)
+        : null;
 
     if (startError) {
         return (
@@ -134,7 +134,7 @@ export default function AssessmentRunner({ assessmentId }) {
                 <p className="mt-3 font-heading text-base font-bold">This assessment is not available</p>
                 <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{startError}</p>
                 <Button asChild className="mt-5" variant="outline">
-                    <Link to="/assessments">Back to assessments</Link>
+                    <Link href="/assessments">Back to assessments</Link>
                 </Button>
             </div>
         );
@@ -163,8 +163,8 @@ export default function AssessmentRunner({ assessmentId }) {
                         {data.assessment.pass_mark}%
                     </p>
                     <div className="mt-6 flex justify-center gap-2">
-                        <Button asChild variant="outline"><Link to="/assessments">All assessments</Link></Button>
-                        <Button asChild><Link to="/results">My results</Link></Button>
+                        <Button asChild variant="outline"><Link href="/assessments">All assessments</Link></Button>
+                        <Button asChild><Link href="/results">My results</Link></Button>
                     </div>
                 </div>
 
@@ -239,7 +239,7 @@ export default function AssessmentRunner({ assessmentId }) {
                             <QuestionField
                                 question={question}
                                 value={answers[question.id]}
-                                onChange={(id, value) => setAnswers((current) => ({ ...current, [id]: value }))}
+                                onChange={(id, value) => setAnswerDrafts((current) => ({ ...current, [id]: value }))}
                             />
                         </div>
                     </div>

@@ -1,7 +1,10 @@
+"use client";
+
+import { useServerQuery, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2, ListChecks, Lock, NotebookPen } from "lucide-react";
 import { toast } from "sonner";
-import { getLearningSession, saveLessonPosition, setLessonCompletion } from "@/modules/learning/learning.functions";
+import { getLearningSession, saveLessonPosition, setLessonCompletion } from "@/files/learning.functions";
 import CourseOutline from "@/components/CourseOutline";
 import LessonBody from "@/components/LessonBody";
 import LessonResources from "@/components/LessonResources";
@@ -11,10 +14,10 @@ import { Button } from "@/components/ui/button";
 
 export default function CoursePlayer({ courseId, lessonId }) {
     const queryClient = useQueryClient();
-    const { data, isLoading } = getLearningSession, ["learning", courseId, lessonId || "start"], {
+    const { data, isLoading } = useServerQuery(getLearningSession, ["learning", courseId, lessonId || "start"], {
         courseId,
-    ...(lessonId ? { lessonId } : {}),
-  };
+        ...(lessonId ? { lessonId } : {}),
+    });
 
     const complete = setLessonCompletion;
     const savePosition = saveLessonPosition;
@@ -43,7 +46,7 @@ export default function CoursePlayer({ courseId, lessonId }) {
         <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <Link to="/my-courses" className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground">
+                    <Link href="/my-courses" className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground">
                         <ArrowLeft className="h-3.5 w-3.5" /> My courses
                     </Link>
                     <h1 className="mt-1.5 text-[22px] font-bold leading-tight">{course.title}</h1>
@@ -88,14 +91,14 @@ export default function CoursePlayer({ courseId, lessonId }) {
                                 <div className="flex gap-2">
                                     {data.previousLessonId && (
                                         <Button asChild size="sm" variant="outline">
-                                            <Link to="/learn/$courseId/$lessonId" params={{ courseId, lessonId: data.previousLessonId }}>
+                                            <Link href={`/learn/${encodeURIComponent(courseId)}/${encodeURIComponent(data.previousLessonId)}`}>
                                                 <ArrowLeft className="mr-1 h-3.5 w-3.5" /> Previous
                                             </Link>
                                         </Button>
                                     )}
                                     {data.nextLessonId && (
                                         <Button asChild size="sm" variant="outline">
-                                            <Link to="/learn/$courseId/$lessonId" params={{ courseId, lessonId: data.nextLessonId }}>
+                                            <Link href={`/learn/${encodeURIComponent(courseId)}/${encodeURIComponent(data.nextLessonId)}`}>
                                                 Next <ArrowRight className="ml-1 h-3.5 w-3.5" />
                                             </Link>
                                         </Button>
@@ -136,8 +139,7 @@ export default function CoursePlayer({ courseId, lessonId }) {
                                 {data.assessments.map((assessment) => (
                                     <Link
                                         key={assessment.id}
-                                        to="/assessments/$assessmentId"
-                                        params={{ assessmentId: assessment.id }}
+                                        href={`/assessments/${encodeURIComponent(assessment.id)}`}
                                         className="flex items-center gap-2 rounded-lg border border-border/70 px-3 py-2 text-sm hover:border-primary/40"
                                     >
                                         <ListChecks className="h-4 w-4 text-primary" />
@@ -148,7 +150,7 @@ export default function CoursePlayer({ courseId, lessonId }) {
                                 {data.assignments.map((assignment) => (
                                     <Link
                                         key={assignment.id}
-                                        to="/assignments"
+                                        href="/assignments"
                                         className="flex items-center gap-2 rounded-lg border border-border/70 px-3 py-2 text-sm hover:border-primary/40"
                                     >
                                         <NotebookPen className="h-4 w-4 text-primary" />

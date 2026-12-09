@@ -1,3 +1,6 @@
+"use client";
+
+import { useServerQuery } from "@/lib/legacy-api-compat";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getAdminAnalytics } from "@/files/admin.functions";
 import PageHeader from "@/components/shared/PageHeader";
@@ -5,7 +8,7 @@ import StatCard from "@/components/shared/StatCard";
 import LoadingBlock from "@/components/shared/LoadingBlock";
 import { formatPrice } from "@/lib/format";
 
-function AdminAnalyticsPage() {
+export default function AdminAnalyticsPage() {
   const { data, isLoading } = useServerQuery(getAdminAnalytics, ["admin-analytics"], {});
 
   return (

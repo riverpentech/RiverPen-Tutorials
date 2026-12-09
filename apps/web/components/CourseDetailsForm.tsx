@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import { Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -6,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { apiUpload } from "@/lib/api-client";
 
 const LANGUAGES = ["English", "Swahili", "French"];
 
@@ -35,8 +38,8 @@ export default function CourseDetailsForm({ initial, categories, onSubmit, submi
         if (!file) return;
         setUploading(true);
         try {
-            const { file_url } = await integrations.Core.UploadPublicFile({ file });
-            set("thumbnail_url", file_url);
+            const uploaded = await apiUpload(file, "public");
+            set("thumbnail_url", uploaded.url);
             toast.success("Cover image uploaded.");
         } catch {
             toast.error("The image could not be uploaded.");

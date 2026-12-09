@@ -1,3 +1,7 @@
+"use client";
+
+import { useServerQuery } from "@/lib/legacy-api-compat";
+import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getInstructorDashboard } from "@/files/course-editor.functions";
 import PageHeader from "@/components/shared/PageHeader";
@@ -8,7 +12,7 @@ import EmptyState from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 import { COURSE_STATUS_LABELS, formatDate } from "@/lib/format";
 
-function InstructorDashboard() {
+export default function InstructorDashboard() {
   const { data, isLoading } = useServerQuery(getInstructorDashboard, ["instructor-dashboard"]);
 
   return (
@@ -31,16 +35,16 @@ function InstructorDashboard() {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Published courses" value={data?.stats?.published ?? 0} to="/instructor/courses" />
-            <StatCard label="Learners" value={data?.stats?.learners ?? 0} to="/instructor/analytics" />
-            <StatCard label="Completions" value={data?.stats?.completions ?? 0} to="/instructor/analytics" />
-            <StatCard label="Awaiting grading" value={data?.stats?.pendingGrading ?? 0} to="/instructor/grading" />
+            <StatCard label="Published courses" value={data?.stats?.published ?? 0} href="/instructor/courses" />
+            <StatCard label="Learners" value={data?.stats?.learners ?? 0} href="/instructor/analytics" />
+            <StatCard label="Completions" value={data?.stats?.completions ?? 0} href="/instructor/analytics" />
+            <StatCard label="Awaiting grading" value={data?.stats?.pendingGrading ?? 0} href="/instructor/grading" />
           </div>
 
           <section>
             <div className="flex items-end justify-between">
               <h2 className="text-lg font-bold">Your courses</h2>
-              <Link to="/instructor/courses" className="text-xs font-semibold text-primary hover:underline">
+              <Link href="/instructor/courses" className="text-xs font-semibold text-primary hover:underline">
                 Manage all
               </Link>
             </div>
@@ -49,14 +53,13 @@ function InstructorDashboard() {
                 <EmptyState
                   title="No courses yet"
                   description="Create your first course, add sections and lessons, then submit it for review."
-                  action={<Button asChild><Link to="/instructor/courses/new">Create a course</Link></Button>}
+                  action={<Button asChild><Link href="/instructor/courses/new">Create a course</Link></Button>}
                 />
               ) : (
                 data.courses.slice(0, 5).map((course) => (
                   <Link
                     key={course.id}
-                    to="/instructor/courses/$courseId"
-                    params={{ courseId: course.id }}
+                    href={`/instructor/courses/${encodeURIComponent(course.id)}`}
                     className="surface flex flex-wrap items-center gap-3 p-4 hover:border-primary/40"
                   >
                     <div className="min-w-0 flex-1">

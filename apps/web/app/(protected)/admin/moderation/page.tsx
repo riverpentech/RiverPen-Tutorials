@@ -1,3 +1,6 @@
+"use client";
+
+import { useServerQuery, useServerFn, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
 import { toast } from "sonner";
 import {
   getModerationQueue,
@@ -11,7 +14,7 @@ import EmptyState from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 
-function ModerationPage() {
+export default function ModerationPage() {
   const { data, isLoading } = useServerQuery(getModerationQueue, ["moderation-queue"], {});
   const resolve = useServerFn(resolveReport);
   const reviewModerate = useServerFn(moderateReview);

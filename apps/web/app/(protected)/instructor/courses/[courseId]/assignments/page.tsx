@@ -1,3 +1,7 @@
+"use client";
+
+import { useServerQuery, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
+import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -15,8 +19,8 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 
-function AssignmentsPage() {
-    const { courseId } = Route.useParams();
+export default function AssignmentsPage() {
+    const { courseId } = useParams<{ courseId: string }>();
     const queryClient = useQueryClient();
     const { data: course } = useServerQuery(getCourseForEditor, ["course-editor", courseId], { courseId });
     const { data: assignments = [], isLoading } = useServerQuery(
@@ -51,7 +55,7 @@ function AssignmentsPage() {
         onError: (error) => toast.error(error?.message || "That change could not be applied."),
     });
 
-    const deleteMutation = useMutation({
+    const deleteMutation = useMutation<string>({
         mutationFn: (assignmentId) => remove({ data: { assignmentId } }),
         onSuccess: () => {
             toast.success("Assignment deleted.");
@@ -75,7 +79,7 @@ function AssignmentsPage() {
                     <LoadingBlock label="Loading assignments" />
                 ) : !assignments.length ? (
                     <p className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-                        No assignments yet. Published assignments appear in learners' assignment list and can be graded.
+                        No assignments yet. Published assignments appear in learners&apos; assignment list and can be graded.
                     </p>
                 ) : (
                     assignments.map((assignment) => (

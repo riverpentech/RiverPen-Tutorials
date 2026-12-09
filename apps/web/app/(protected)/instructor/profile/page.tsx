@@ -1,6 +1,10 @@
-import { useEffect, useState } from "react";
+"use client";
+
+import { useServerQuery, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
+import Link from "next/link";
+import { useState } from "react";
 import { toast } from "sonner";
-import { getMyInstructorApplication, updateMyProfile } from "@/modules/instructors/instructor.functions";
+import { getMyInstructorApplication, updateMyProfile } from "@/files/instructor.functions";
 import PageHeader from "@/components/shared/PageHeader";
 import LoadingBlock from "@/components/shared/LoadingBlock";
 import StatusBadge from "@/components/shared/StatusBadge";
@@ -9,22 +13,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/format";
+import { ApiRow } from "@/files/api-shapes";
 
-function InstructorProfileSettings() {
+export default function InstructorProfileSettings() {
   const { data, isLoading } = useServerQuery(getMyInstructorApplication, ["my-application"]);
-  const [form, setForm] = useState({ full_name: "", headline: "", bio: "", phone: "" });
+  if (isLoading || !data) return <LoadingBlock label="Loading your teaching profile" />;
+  return <InstructorProfileForm key={data.actor?.id ?? "profile"} data={data} />;
+}
+
+function InstructorProfileForm({ data }: { data: ApiRow }) {
+  const [form, setForm] = useState(() => ({
+    full_name: data.actor?.full_name || "",
+    headline: data.actor?.headline || "",
+    bio: data.actor?.bio || "",
+    phone: data.actor?.phone || "",
+  }));
   const save = (updateMyProfile);
   const queryClient = useQueryClient();
-
-  useEffect(() => {
-    if (!data?.actor) return;
-    setForm({
-      full_name: data.actor.full_name || "",
-      headline: data.actor.headline || "",
-      bio: data.actor.bio || "",
-      phone: data.actor.phone || "",
-    });
-  }, [data?.actor?.id]);
 
   const mutation = useMutation({
     mutationFn: () => save({ data: form }),
@@ -34,8 +39,6 @@ function InstructorProfileSettings() {
     },
     onError: (error) => toast.error(error?.message || "Your profile could not be saved."),
   });
-
-  if (isLoading || !data) return <LoadingBlock label="Loading your teaching profile" />;
 
   return (
     <div className="space-y-6">
@@ -63,7 +66,7 @@ function InstructorProfileSettings() {
           <div className="flex items-center gap-2">
             {data.application && <StatusBadge status={data.application.status} />}
             <Button asChild size="sm">
-              <Link to="/instructor/apply">{data.application ? "Review application" : "Apply to teach"}</Link>
+              <Link href="/instructor/apply">{data.application ? "Review application" : "Apply to teach"}</Link>
             </Button>
           </div>
         </div>

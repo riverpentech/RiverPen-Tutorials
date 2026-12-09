@@ -1,65 +1,50 @@
+"use client";
+
 import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal } from "lucide-react";
 import CourseCard from "@/components/CourseCard";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { listCategories, listCourses } from "@/files/catalog.functions";
+import { useServerQuery } from "@/lib/legacy-api-compat";
 import { DIFFICULTY_LABELS } from "@/lib/format";
 import LoadingBlock from "@/components/shared/LoadingBlock";
 
-const pick = (value) => (typeof value === "string" && value ? value : undefined);
+export default function CoursesPage() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const search = {
+    q: searchParams.get("q") || "",
+    category: searchParams.get("category") || "",
+    difficulty: searchParams.get("difficulty") || "",
+    price: searchParams.get("price") || "",
+    rating: searchParams.get("rating") || "",
+  };
+  const [term, setTerm] = useState(search.q);
+  const query = {
+    ...search,
+    minRating: search.rating ? Number(search.rating) : undefined,
+    limit: 24,
+  };
+  const { data: courses, isLoading } = useServerQuery(
+    listCourses,
+    ["catalog-courses", query],
+    query,
+  );
+  const { data: categories = [] } = useServerQuery(
+    listCategories,
+    ["catalog-categories"],
+  );
 
-export const Route = createFileRoute("/_site/courses/")({
-  validateSearch: (search) => ({
-    q: pick(search.q),
-    category: pick(search.category),
-    difficulty: pick(search.difficulty),
-    price: pick(search.price),
-    rating: pick(search.rating),
-  }),
-  loaderDeps: ({ search }) => ({
-    q: search.q,
-    category: search.category,
-    difficulty: search.difficulty,
-    price: search.price,
-    rating: search.rating,
-  }),
-  loader: async ({ deps }) => {
-    const [courses, categories] = await Promise.all([
-      listCourses({
-        data: {
-          ...(deps.q ? { q: deps.q } : {}),
-          ...(deps.category ? { category: deps.category } : {}),
-          ...(deps.difficulty ? { difficulty: deps.difficulty } : {}),
-          ...(deps.price ? { price: deps.price } : {}),
-          ...(deps.rating ? { minRating: Number(deps.rating) } : {}),
-          limit: 12,
-        },
-      }),
-      listCategories({ data: {} }),
-    ]);
-    return { courses, categories };
-  },
-  head: () => ({
-    meta: [
-      { title: "Course catalogue — RiverPen Tutorials" },
-      { name: "description", content: "Browse and filter RiverPen Tutorials courses by subject, level, rating and price." },
-    ],
-  }),
-  component: CoursesPage,
-});
-
-function CoursesPage() {
-  const { courses, categories } = Route.useLoaderData();
-  const search = Route.useSearch();
-  const navigate = useNavigate();
-  const [term, setTerm] = useState(search.q || "");
-
-  const update = (patch) =>
-    navigate({
-      to: "/courses",
-      search: (previous) => ({ ...previous, ...patch }),
-    });
+  const update = (patch: Record<string, string | undefined>) => {
+    const params = new URLSearchParams(searchParams.toString());
+    for (const [key, value] of Object.entries(patch)) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
+    router.push(`/courses${params.size ? `?${params}` : ""}`);
+  };
 
   return (
     <div className="page-shell py-12 sm:py-16">
@@ -110,8 +95,8 @@ function CoursesPage() {
                 <button
                   key={category.id}
                   type="button"
-                  onClick={() => update({ category: category.name })}
-                  className={`block w-full rounded-md px-2 py-1.5 text-left text-sm ${search.category === category.name ? "font-semibold text-foreground" : "text-muted-foreground hover:bg-muted"
+                  onClick={() => update({ category: category.slug })}
+                  className={`block w-full rounded-md px-2 py-1.5 text-left text-sm ${search.category === category.slug ? "font-semibold text-foreground" : "text-muted-foreground hover:bg-muted"
                     }`}
                 >
                   {category.name}
@@ -177,11 +162,12 @@ function CoursesPage() {
 
         <div>
           <p className="text-sm text-muted-foreground">
-            {courses.items.length} {courses.items.length === 1 ? "course" : "courses"}
-            {courses.hasMore ? " (more available — narrow your filters)" : ""}
+            {courses?.items?.length ?? 0} {(courses?.items?.length ?? 0) === 1 ? "course" : "courses"}
           </p>
 
-          {!courses.items.length ? (
+          {isLoading ? (
+            <div className="mt-6"><LoadingBlock label="Loading courses" /></div>
+          ) : !courses?.items?.length ? (
             <div className="mt-6 rounded-xl border border-dashed border-border p-12 text-center">
               <p className="font-heading text-lg font-bold">No courses match those filters</p>
               <p className="mt-2 text-sm text-muted-foreground">Try a different subject, level or price range.</p>

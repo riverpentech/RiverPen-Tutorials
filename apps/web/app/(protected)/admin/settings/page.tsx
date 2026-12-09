@@ -1,7 +1,10 @@
+"use client";
+
+import { useServerQuery, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
-import { getPlatformSettings, savePlatformSetting } from "@/modules/administration/admin.functions";
+import { getPlatformSettings, savePlatformSetting } from "@/files/admin.functions";
 import PageHeader from "@/components/shared/PageHeader";
 import LoadingBlock from "@/components/shared/LoadingBlock";
 import { Button } from "@/components/ui/button";
@@ -10,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
-function SettingsPage() {
+export default function SettingsPage() {
   const { data, isLoading } = useServerQuery(getPlatformSettings, ["platform-settings"], {});
   const save = (savePlatformSetting);
   const queryClient = useQueryClient();

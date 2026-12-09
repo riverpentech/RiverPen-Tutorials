@@ -1,3 +1,6 @@
+"use client";
+
+import { useServerQuery, useServerFn, useMutation, useNavigate } from "@/lib/legacy-api-compat";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Loader2, Smartphone } from "lucide-react";
 import { toast } from "sonner";
@@ -103,7 +106,7 @@ export default function MpesaCheckoutDialog({ course, open, onOpenChange }) {
                                 }
                             }}
                         >
-                            I've paid — check now
+                            I&apos;ve paid — check now
                         </Button>
                     </div>
                 ) : (

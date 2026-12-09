@@ -1,21 +1,24 @@
+"use client";
+
+import { useServerQuery, useServerFn, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { toast } from "sonner";
 import { listAppUsers, setUserRole, setUserStatus } from "@/files/admin.functions";
 import PageHeader from "@/components/shared/PageHeader";
 import LoadingBlock from "@/components/shared/LoadingBlock";
-import StatusBadge from "@/components//shared/StatusBadge";
+import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDate } from "@/lib/format";
 
-function UsersPage() {
+export default function UsersPage() {
   const [term, setTerm] = useState("");
   const [query, setQuery] = useState("");
   const { data, isLoading } = useServerQuery(listAppUsers, ["admin-users", query], { q: query });
   const role = useServerFn(setUserRole);
-  const status = \(setUserStatus);
+  const status = useServerFn(setUserStatus);
   const queryClient = useQueryClient();
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin-users"] });

@@ -7,8 +7,7 @@ import { DIFFICULTY_LABELS, formatDuration, formatPrice } from "@/lib/format";
 export default function CourseCard({ course }) {
     return (
         <Link
-            to="/courses/$slug"
-            params={{ slug: course.slug }}
+            href={`/courses/${encodeURIComponent(course.slug)}`}
             className="group flex h-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card transition-all duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_18px_40px_-24px_rgba(15,30,61,0.45)]"
         >
             <div className="relative aspect-[16/10] overflow-hidden bg-muted">

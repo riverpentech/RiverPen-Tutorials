@@ -1,3 +1,8 @@
+"use client";
+
+import { useServerQuery } from "@/lib/legacy-api-compat";
+import { useParams } from "next/navigation";
+import { getCourseForEditor } from "@/files/course-editor.functions";
 import { getCourseLearners } from "@/files/instructor.functions";
 import CourseEditorShell from "@/components/CourseEditorShell";
 import LoadingBlock from "@/components/shared/LoadingBlock";
@@ -5,15 +10,16 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import ProgressBar from "@/components/shared/ProgressBar";
 import { formatDate } from "@/lib/format";
 
-function LearnersPage() {
-    const { courseId } = Route.useParams();
-    const { data, isLoading } = useServerQuery(getCourseLearners, ["course-learners", courseId], { courseId });
+export default function LearnersPage() {
+    const { courseId } = useParams<{ courseId: string }>();
+    const { data: courseData } = useServerQuery(getCourseForEditor, ["course-editor", courseId], { courseId });
+    const { data: learners, isLoading } = useServerQuery(getCourseLearners, ["course-learners", courseId], { courseId });
 
-    if (isLoading || !data) return <LoadingBlock label="Loading learners" />;
+    if (isLoading || !courseData || !learners) return <LoadingBlock label="Loading learners" />;
 
     return (
-        <CourseEditorShell course={data.course} active="learners">
-            {!data.learners.length ? (
+        <CourseEditorShell course={courseData.course} active="learners">
+            {!learners.length ? (
                 <p className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
                     No learners have enrolled yet. Published, free courses accept enrolments immediately.
                 </p>
@@ -30,7 +36,7 @@ function LearnersPage() {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border/70 bg-card">
-                            {data.learners.map((learner) => (
+                            {learners.map((learner) => (
                                 <tr key={learner.id}>
                                     <td className="px-4 py-3">
                                         <p className="font-medium">{learner.learner_name || "Learner"}</p>

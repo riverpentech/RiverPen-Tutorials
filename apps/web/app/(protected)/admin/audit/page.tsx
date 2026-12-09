@@ -1,10 +1,13 @@
+"use client";
+
+import { useServerQuery } from "@/lib/legacy-api-compat";
 import { getAuditLog } from "@/files/admin.functions";
 import PageHeader from "@/components/shared/PageHeader";
 import LoadingBlock from "@/components/shared/LoadingBlock";
 import EmptyState from "@/components/shared/EmptyState";
 import { formatDateTime } from "@/lib/format";
 
-function AuditPage() {
+export default function AuditPage() {
   const { data, isLoading } = useServerQuery(getAuditLog, ["audit-log"], { limit: 150 });
 
   return (

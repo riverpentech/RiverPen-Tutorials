@@ -1,3 +1,6 @@
+"use client";
+
+import { useServerQuery, useServerFn, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
 import { useState } from "react";
 import { MessageSquare } from "lucide-react";
 import { toast } from "sonner";
@@ -10,8 +13,8 @@ export default function LessonDiscussion({ courseId, lessonId }) {
     const [body, setBody] = useState("");
     const [replyTo, setReplyTo] = useState(null);
     const [replyBody, setReplyBody] = useState("");
-    const { data, isLoading } = listDiscussion, ["discussion", courseId, lessonId], { courseId, lessonId };
-    const create = createDiscussionPost;
+    const { data, isLoading } = useServerQuery(listDiscussion, ["discussion", courseId, lessonId], { courseId, lessonId });
+    const create = useServerFn(createDiscussionPost);
     const queryClient = useQueryClient();
 
     const mutation = useMutation({

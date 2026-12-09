@@ -1,3 +1,6 @@
+"use client";
+
+import { useServerQuery, useServerFn, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
@@ -10,7 +13,7 @@ import GradeDialog from "@/components/GradeDialog";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 
-function GradingPage() {
+export default function GradingPage() {
   const [filter, setFilter] = useState("submitted");
   const { data, isLoading } = useServerQuery(
     listSubmissionsForGrading,
@@ -33,8 +36,7 @@ function GradingPage() {
 
   const openFile = async (fileUri) => {
     try {
-      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: fileUri, expires_in: 600 });
-      window.open(signed_url, "_blank", "noopener,noreferrer");
+      window.open(`/api/backend/files/private/${encodeURIComponent(fileUri)}`, "_blank", "noopener,noreferrer");
     } catch {
       toast.error("The submitted file could not be opened.");
     }

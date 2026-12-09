@@ -1,0 +1,395 @@
+[
+  {
+    "id": "table.AssignmentSubmission",
+    "label": "Create table \"AssignmentSubmission\"",
+    "summary": "Creates table \"AssignmentSubmission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "AssignmentSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"AssignmentSubmission\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AssignmentSubmission\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"AssignmentSubmission\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"AssignmentSubmission\"",
+        "sql": "CREATE TABLE \"public\".\"AssignmentSubmission\" (\n  \"assignmentId\" text NOT NULL,\n  \"attachmentUrl\" text,\n  \"content\" text,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"feedback\" text,\n  \"grade\" float8,\n  \"gradedAt\" timestamptz(3),\n  \"id\" text NOT NULL,\n  \"learnerId\" text NOT NULL,\n  \"submittedAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"AssignmentSubmission\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"AssignmentSubmission\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"AssignmentSubmission\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.AssignmentSubmission.AssignmentSubmission_assignmentId_learnerId_key",
+    "label": "Add unique constraint on \"AssignmentSubmission\" (assignmentId, learnerId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "AssignmentSubmission_assignmentId_learnerId_key",
+        "table": "AssignmentSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"AssignmentSubmission_assignmentId_learnerId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "AssignmentSubmission_assignmentId_learnerId_key",
+          "public",
+          "\"public\".\"AssignmentSubmission\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"AssignmentSubmission_assignmentId_learnerId_key\" on \"AssignmentSubmission\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"AssignmentSubmission_assignmentId_learnerId_key\"",
+        "sql": "ALTER TABLE \"public\".\"AssignmentSubmission\" ADD CONSTRAINT \"AssignmentSubmission_assignmentId_learnerId_key\" UNIQUE (\"assignmentId\", \"learnerId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"AssignmentSubmission_assignmentId_learnerId_key\" exists on (assignmentId, learnerId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "AssignmentSubmission_assignmentId_learnerId_key",
+          "public",
+          "\"public\".\"AssignmentSubmission\"",
+          "u",
+          "[\"assignmentId\",\"learnerId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AssignmentSubmission.AssignmentSubmission_assignmentId_gradedAt_idx_fab763e7",
+    "label": "Create index \"AssignmentSubmission_assignmentId_gradedAt_idx_fab763e7\" on \"AssignmentSubmission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AssignmentSubmission_assignmentId_gradedAt_idx_fab763e7",
+        "table": "AssignmentSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AssignmentSubmission_assignmentId_gradedAt_idx_fab763e7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AssignmentSubmission_assignmentId_gradedAt_idx_fab763e7\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AssignmentSubmission_assignmentId_gradedAt_idx_fab763e7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AssignmentSubmission_assignmentId_gradedAt_idx_fab763e7\"",
+        "sql": "CREATE INDEX \"AssignmentSubmission_assignmentId_gradedAt_idx_fab763e7\" ON \"public\".\"AssignmentSubmission\" (\"assignmentId\", \"gradedAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AssignmentSubmission_assignmentId_gradedAt_idx_fab763e7\" exists on \"AssignmentSubmission\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AssignmentSubmission_assignmentId_gradedAt_idx_fab763e7\"",
+          "i",
+          "I",
+          "\"public\".\"AssignmentSubmission\"",
+          "btree",
+          "[\"assignmentId\",\"gradedAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AssignmentSubmission.AssignmentSubmission_assignmentId_idx_8cfb4ac4",
+    "label": "Create index \"AssignmentSubmission_assignmentId_idx_8cfb4ac4\" on \"AssignmentSubmission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AssignmentSubmission_assignmentId_idx_8cfb4ac4",
+        "table": "AssignmentSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AssignmentSubmission_assignmentId_idx_8cfb4ac4\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AssignmentSubmission_assignmentId_idx_8cfb4ac4\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AssignmentSubmission_assignmentId_idx_8cfb4ac4\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AssignmentSubmission_assignmentId_idx_8cfb4ac4\"",
+        "sql": "CREATE INDEX \"AssignmentSubmission_assignmentId_idx_8cfb4ac4\" ON \"public\".\"AssignmentSubmission\" (\"assignmentId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AssignmentSubmission_assignmentId_idx_8cfb4ac4\" exists on \"AssignmentSubmission\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AssignmentSubmission_assignmentId_idx_8cfb4ac4\"",
+          "i",
+          "I",
+          "\"public\".\"AssignmentSubmission\"",
+          "btree",
+          "[\"assignmentId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AssignmentSubmission.AssignmentSubmission_learnerId_idx_a2f7d5dc",
+    "label": "Create index \"AssignmentSubmission_learnerId_idx_a2f7d5dc\" on \"AssignmentSubmission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AssignmentSubmission_learnerId_idx_a2f7d5dc",
+        "table": "AssignmentSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AssignmentSubmission_learnerId_idx_a2f7d5dc\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AssignmentSubmission_learnerId_idx_a2f7d5dc\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AssignmentSubmission_learnerId_idx_a2f7d5dc\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AssignmentSubmission_learnerId_idx_a2f7d5dc\"",
+        "sql": "CREATE INDEX \"AssignmentSubmission_learnerId_idx_a2f7d5dc\" ON \"public\".\"AssignmentSubmission\" (\"learnerId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AssignmentSubmission_learnerId_idx_a2f7d5dc\" exists on \"AssignmentSubmission\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AssignmentSubmission_learnerId_idx_a2f7d5dc\"",
+          "i",
+          "I",
+          "\"public\".\"AssignmentSubmission\"",
+          "btree",
+          "[\"learnerId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AssignmentSubmission.AssignmentSubmission_learnerId_submittedAt_idx_068312de",
+    "label": "Create index \"AssignmentSubmission_learnerId_submittedAt_idx_068312de\" on \"AssignmentSubmission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AssignmentSubmission_learnerId_submittedAt_idx_068312de",
+        "table": "AssignmentSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AssignmentSubmission_learnerId_submittedAt_idx_068312de\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AssignmentSubmission_learnerId_submittedAt_idx_068312de\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AssignmentSubmission_learnerId_submittedAt_idx_068312de\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AssignmentSubmission_learnerId_submittedAt_idx_068312de\"",
+        "sql": "CREATE INDEX \"AssignmentSubmission_learnerId_submittedAt_idx_068312de\" ON \"public\".\"AssignmentSubmission\" (\"learnerId\", \"submittedAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AssignmentSubmission_learnerId_submittedAt_idx_068312de\" exists on \"AssignmentSubmission\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AssignmentSubmission_learnerId_submittedAt_idx_068312de\"",
+          "i",
+          "I",
+          "\"public\".\"AssignmentSubmission\"",
+          "btree",
+          "[\"learnerId\",\"submittedAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.AssignmentSubmission.AssignmentSubmission_assignmentId_fkey",
+    "label": "Add foreign key \"AssignmentSubmission_assignmentId_fkey\" on \"AssignmentSubmission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "AssignmentSubmission_assignmentId_fkey",
+        "table": "AssignmentSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"AssignmentSubmission_assignmentId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "AssignmentSubmission_assignmentId_fkey",
+          "public",
+          "\"public\".\"AssignmentSubmission\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"AssignmentSubmission_assignmentId_fkey\" on \"AssignmentSubmission\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"AssignmentSubmission_assignmentId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"AssignmentSubmission\"\nADD CONSTRAINT \"AssignmentSubmission_assignmentId_fkey\"\nFOREIGN KEY (\"assignmentId\")\nREFERENCES \"public\".\"Assignment\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"AssignmentSubmission_assignmentId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "AssignmentSubmission_assignmentId_fkey",
+          "public",
+          "\"public\".\"AssignmentSubmission\"",
+          "f",
+          "[\"assignmentId\"]",
+          "\"public\".\"Assignment\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.AssignmentSubmission.AssignmentSubmission_learnerId_fkey",
+    "label": "Add foreign key \"AssignmentSubmission_learnerId_fkey\" on \"AssignmentSubmission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "AssignmentSubmission_learnerId_fkey",
+        "table": "AssignmentSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"AssignmentSubmission_learnerId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "AssignmentSubmission_learnerId_fkey",
+          "public",
+          "\"public\".\"AssignmentSubmission\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"AssignmentSubmission_learnerId_fkey\" on \"AssignmentSubmission\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"AssignmentSubmission_learnerId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"AssignmentSubmission\"\nADD CONSTRAINT \"AssignmentSubmission_learnerId_fkey\"\nFOREIGN KEY (\"learnerId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"AssignmentSubmission_learnerId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "AssignmentSubmission_learnerId_fkey",
+          "public",
+          "\"public\".\"AssignmentSubmission\"",
+          "f",
+          "[\"learnerId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

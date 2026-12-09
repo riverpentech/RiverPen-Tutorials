@@ -1,7 +1,13 @@
+"use client";
+
+import { useServerQuery, useServerFn, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
 import { useState } from "react";
 import { CheckCircle2, CreditCard, LogIn, PlayCircle } from "lucide-react";
 import { toast } from "sonner";
 import { enrolInFreeCourse, getCourseAccess } from "@/files/enrolment.functions";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth-context";
 import MpesaCheckoutDialog from "@/components/MpesaCheckoutDialog";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
@@ -9,7 +15,7 @@ import { formatPrice } from "@/lib/format";
 export default function EnrolPanel({ course }) {
     const { isAuthenticated, isLoadingAuth, navigateToLogin } = useAuth();
     const [checkoutOpen, setCheckoutOpen] = useState(false);
-    const navigate = useNavigate();
+    const router = useRouter();
     const queryClient = useQueryClient();
     const enrol = useServerFn(enrolInFreeCourse);
 
@@ -26,7 +32,7 @@ export default function EnrolPanel({ course }) {
             queryClient.invalidateQueries({ queryKey: ["course-access", course.id] });
             queryClient.invalidateQueries({ queryKey: ["my-enrolments"] });
             toast.success(result.alreadyEnrolled ? "You are already enrolled." : "Enrolled — opening your course.");
-            navigate({ to: "/learn/$courseId", params: { courseId: course.id } });
+            router.push(`/learn/${encodeURIComponent(course.id)}`);
         },
         onError: (error) => toast.error(error?.message || "Enrolment could not be completed."),
     });
@@ -52,7 +58,7 @@ export default function EnrolPanel({ course }) {
                     </Button>
                 ) : access?.enrolled ? (
                     <Button asChild className="mt-5 w-full">
-                        <Link to="/learn/$courseId" params={{ courseId: course.id }}>
+                        <Link href={`/learn/${encodeURIComponent(course.id)}`}>
                             <PlayCircle className="mr-1.5 h-4 w-4" /> Continue learning
                         </Link>
                     </Button>

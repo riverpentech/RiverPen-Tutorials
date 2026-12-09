@@ -75,3 +75,17 @@ export async function serverApiRequest(
   cookieHeader = mergeSetCookies(cookieHeader, refresh.headers.getSetCookie());
   return makeRequest(cookieHeader);
 }
+
+export async function serverApiJson<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<{ data: T | null; status: number }> {
+  const response = await serverApiRequest(path, init);
+  if (!response.ok) {
+    return { data: null, status: response.status };
+  }
+  return {
+    data: (await response.json()) as T,
+    status: response.status,
+  };
+}

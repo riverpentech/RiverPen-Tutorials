@@ -1,3 +1,7 @@
+"use client";
+
+import { useServerQuery } from "@/lib/legacy-api-compat";
+import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getMyCourses } from "@/files/course-editor.functions";
 import PageHeader from "@/components/shared/PageHeader";
@@ -7,7 +11,7 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { COURSE_STATUS_LABELS, formatDate, formatPrice } from "@/lib/format";
 
-function MyCoursesPage() {
+export default function MyCoursesPage() {
   const { data, isLoading } = useServerQuery(getMyCourses, ["instructor-courses"]);
 
   return (
@@ -18,7 +22,7 @@ function MyCoursesPage() {
         description="Draft, submit, publish and maintain the courses you own."
         actions={
           <Button asChild size="sm">
-            <Link to="/instructor/courses/new">
+            <Link href="/instructor/courses/new">
               <Plus className="mr-1 h-3.5 w-3.5" /> New course
             </Link>
           </Button>
@@ -31,7 +35,7 @@ function MyCoursesPage() {
         <EmptyState
           title="You have not created a course yet"
           description="A course is built from sections and lessons. Start with the details, then add the curriculum."
-          action={<Button asChild><Link to="/instructor/courses/new">Create your first course</Link></Button>}
+          action={<Button asChild><Link href="/instructor/courses/new">Create your first course</Link></Button>}
         />
       ) : (
         <div className="overflow-hidden rounded-xl border border-border/80">
@@ -50,8 +54,7 @@ function MyCoursesPage() {
                 <tr key={course.id} className="hover:bg-muted/40">
                   <td className="px-4 py-3">
                     <Link
-                      to="/instructor/courses/$courseId"
-                      params={{ courseId: course.id }}
+                      href={`/instructor/courses/${encodeURIComponent(course.id)}`}
                       className="font-medium hover:text-primary"
                     >
                       {course.title}

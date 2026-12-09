@@ -1,3 +1,7 @@
+"use client";
+
+import { useServerQuery, useMutation, useQueryClient, useNavigate } from "@/lib/legacy-api-compat";
+import { useParams } from "next/navigation";
 import { Archive, Send, Trash2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -14,8 +18,8 @@ import CourseDetailsForm from "@/components/CourseDetailsForm";
 import LoadingBlock from "@/components/shared/LoadingBlock";
 import { Button } from "@/components/ui/button";
 
-function CourseDetailsPage() {
-    const { courseId } = Route.useParams();
+export default function CourseDetailsPage() {
+    const { courseId } = useParams<{ courseId: string }>();
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const { data, isLoading } = useServerQuery(getCourseForEditor, ["course-editor", courseId], { courseId });
@@ -41,7 +45,7 @@ function CourseDetailsPage() {
         onError: (error) => toast.error(error?.message || "Changes could not be saved."),
     });
 
-    const transition = useMutation({
+    const transition = useMutation<string>({
         mutationFn: async (action) => {
             if (action === "submit") return submitReview({ data: { courseId } });
             if (action === "publish") return publish({ data: { courseId } });

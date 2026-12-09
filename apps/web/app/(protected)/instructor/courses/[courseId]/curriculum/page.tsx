@@ -1,3 +1,7 @@
+"use client";
+
+import { useServerQuery, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
+import { useParams } from "next/navigation";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -14,8 +18,8 @@ import LoadingBlock from "@/components/shared/LoadingBlock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-function CurriculumPage() {
-    const { courseId } = Route.useParams();
+export default function CurriculumPage() {
+    const { courseId } = useParams<{ courseId: string }>();
     const queryClient = useQueryClient();
     const { data, isLoading } = useServerQuery(getCourseForEditor, ["course-editor", courseId], { courseId });
     const [sectionTitle, setSectionTitle] = useState("");

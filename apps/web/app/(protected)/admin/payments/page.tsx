@@ -1,3 +1,6 @@
+"use client";
+
+import { useServerQuery, useServerFn, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -13,15 +16,15 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime, formatPrice } from "@/lib/format";
 
-function AdminPaymentsPage() {
+export default function AdminPaymentsPage() {
   const { data, isLoading, refetch } = useServerQuery(listPayments, ["admin-payments"], { limit: 50 });
-  const reconcile = (reconcilePayment);
-  const refund = (recordRefund);
-  const queryClient = ();
+  const reconcile = useServerFn(reconcilePayment);
+  const refund = useServerFn(recordRefund);
+  const queryClient = useQueryClient();
   const [target, setTarget] = useState(null);
-  const [form, setForm] = useState({ amount: "", reason: "", revokeAccess: true });
+  const [form, setForm] = useState({ amount: "", reason: "" });
 
-  const reconcileMutation = useMutation({
+  const reconcileMutation = useMutation<string, Awaited<ReturnType<typeof reconcilePayment>>>({
     mutationFn: (paymentId) => reconcile({ data: { paymentId } }),
     onSuccess: (result) => {
       toast.success(`Daraja reports: ${result.payment.status}`);
@@ -103,7 +106,7 @@ function AdminPaymentsPage() {
                             size="sm"
                             variant="outline"
                             onClick={() => {
-                              setForm({ amount: String(payment.amount), reason: "", revokeAccess: true });
+                              setForm({ amount: String(payment.amount), reason: "" });
                               setTarget(payment);
                             }}
                           >
@@ -139,14 +142,9 @@ function AdminPaymentsPage() {
                 <Label htmlFor="r-reason">Reason</Label>
                 <Textarea id="r-reason" rows={3} value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })} className="mt-1.5" />
               </div>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={form.revokeAccess}
-                  onChange={(event) => setForm({ ...form, revokeAccess: event.target.checked })}
-                />
-                Revoke course access with the refund
-              </label>
+              <p className="text-sm text-muted-foreground">
+                Recording a refund also revokes the learner&apos;s course access.
+              </p>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setTarget(null)}>Cancel</Button>
@@ -157,7 +155,6 @@ function AdminPaymentsPage() {
                     paymentId: target.id,
                     amount: Number(form.amount),
                     reason: form.reason,
-                    revokeAccess: form.revokeAccess,
                   })
                 }
               >

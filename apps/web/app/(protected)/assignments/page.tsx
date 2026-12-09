@@ -1,3 +1,7 @@
+"use client";
+
+import { useServerQuery } from "@/lib/legacy-api-compat";
+import Link from "next/link";
 import { Upload } from "lucide-react";
 import { getMyAssignments } from "@/files/assignment.functions";
 import PageHeader from "@/components/shared/PageHeader";
@@ -8,8 +12,8 @@ import SubmitAssignmentDialog from "@/components/dashboard/SubmitAssignmentDialo
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 
-function AssignmentsPage() {
-  const { data, isLoading } = getMyAssignments, ["my-assignments"];
+export default function AssignmentsPage() {
+  const { data, isLoading } = useServerQuery(getMyAssignments, ["my-assignments"]);
 
   return (
     <div className="space-y-6">
@@ -25,7 +29,7 @@ function AssignmentsPage() {
         <EmptyState
           title="No assignments yet"
           description="Assignments set by your instructors appear here once they are published."
-          action={<Button asChild variant="outline"><Link to="/my-courses">My courses</Link></Button>}
+          action={<Button asChild variant="outline"><Link href="/my-courses">My courses</Link></Button>}
         />
       ) : (
         <div className="space-y-4">

@@ -27,8 +27,7 @@ export default function CourseOutline({ courseId, sections, progress, activeLess
                                 return (
                                     <li key={lesson.id}>
                                         <Link
-                                            to="/learn/$courseId/$lessonId"
-                                            params={{ courseId, lessonId: lesson.id }}
+                                            href={`/learn/${encodeURIComponent(courseId)}/${encodeURIComponent(lesson.id)}`}
                                             className={`flex items-start gap-2 rounded-lg px-2 py-2 text-sm transition-colors ${active ? "bg-primary/5 font-semibold text-primary" : "text-muted-foreground hover:bg-muted"
                                                 }`}
                                         >

@@ -1,3 +1,8 @@
+"use client";
+
+import { useServerQuery } from "@/lib/legacy-api-compat";
+import Link from "next/link";
+import { getMyAssessments } from "@/files/assessment.functions";
 import { ListChecks } from "lucide-react";
 import PageHeader from "@/components/shared/PageHeader";
 import EmptyState from "@/components/shared/EmptyState";
@@ -7,8 +12,8 @@ import { formatDuration } from "@/lib/format";
 
 
 
-function AssessmentsPage() {
-  const { data, isLoading } = getMyAssessments, ["my-assessments"];
+export default function AssessmentsPage() {
+  const { data, isLoading } = useServerQuery(getMyAssessments, ["my-assessments"]);
 
   return (
     <div className="space-y-6">
@@ -24,7 +29,7 @@ function AssessmentsPage() {
         <EmptyState
           title="No assessments available"
           description="Once an instructor publishes a quiz for a course you are enrolled in, it appears here."
-          action={<Button asChild variant="outline"><Link to="/my-courses">My courses</Link></Button>}
+          action={<Button asChild variant="outline"><Link href="/my-courses">My courses</Link></Button>}
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
@@ -57,8 +62,7 @@ function AssessmentsPage() {
                   )}
                   <Button asChild size="sm" disabled={exhausted && !assessment.inProgressAttemptId}>
                     <Link
-                      to="/assessments/$assessmentId"
-                      params={{ assessmentId: assessment.id }}
+                      href={`/assessments/${encodeURIComponent(assessment.id)}`}
                       className={exhausted && !assessment.inProgressAttemptId ? "pointer-events-none opacity-50" : ""}
                     >
                       <ListChecks className="mr-1 h-3.5 w-3.5" />

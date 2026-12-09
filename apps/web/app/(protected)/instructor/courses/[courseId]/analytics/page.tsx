@@ -1,3 +1,7 @@
+"use client";
+
+import { useServerQuery } from "@/lib/legacy-api-compat";
+import { useParams } from "next/navigation";
 import { getInstructorAnalytics } from "@/files/instructor.functions";
 import { getCourseForEditor } from "@/files/course-editor.functions";
 import CourseEditorShell from "@/components/CourseEditorShell";
@@ -6,8 +10,8 @@ import LoadingBlock from "@/components/shared/LoadingBlock";
 import ProgressBar from "@/components/shared/ProgressBar";
 import { formatPrice } from "@/lib/format";
 
-function CourseAnalyticsPage() {
-    const { courseId } = Route.useParams();
+export default function CourseAnalyticsPage() {
+    const { courseId } = useParams<{ courseId: string }>();
     const { data: course } = useServerQuery(getCourseForEditor, ["course-editor", courseId], { courseId });
     const { data, isLoading } = useServerQuery(getInstructorAnalytics, ["course-analytics", courseId], { courseId });
 

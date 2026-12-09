@@ -1,7 +1,11 @@
+"use client";
+
+import { useServerFn, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
 import { useState } from "react";
 import { Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { submitAssignment } from "@/files/assignment.functions";
+import { apiUpload } from "@/lib/api-client";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,8 +37,8 @@ export default function SubmitAssignmentDialog({ assignment, trigger }) {
         }
         setUploading(true);
         try {
-            const { file_uri } = await integrations.Core.UploadPrivateFile({ file });
-            mutation.mutate({ assignmentId: assignment.id, file_uri, file_name: file.name, note });
+            const uploaded = await apiUpload(file, "private");
+            mutation.mutate({ assignmentId: assignment.id, file_uri: uploaded.id, file_name: uploaded.fileName, note });
         } catch {
             toast.error("The file could not be uploaded. Check the size and try again.");
         } finally {

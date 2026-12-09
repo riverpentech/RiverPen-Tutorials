@@ -1,0 +1,20 @@
+{
+  "name": "riverpen-tutorials",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c green,blue \"npm run start:dev -w @riverpen-tutorials/api\" \"node scripts/wait-for-api.mjs && npm run dev -w @riverpen-tutorials/web\"",
+    "build": "npm run build -w @riverpen-tutorials/web && npm run build -w @riverpen-tutorials/api",
+    "lint": "npm run lint -w @riverpen-tutorials/web && npm run lint -w @riverpen-tutorials/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "dependencies": {
+    "next-themes": "^0.4.6"
+  }
+}

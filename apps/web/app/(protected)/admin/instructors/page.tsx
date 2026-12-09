@@ -1,3 +1,6 @@
+"use client";
+
+import { useServerQuery, useServerFn, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
 import { useState } from "react";
 import { FileCheck2 } from "lucide-react";
 import { toast } from "sonner";
@@ -15,7 +18,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { formatDate } from "@/lib/format";
 
 
-function InstructorVerificationPage() {
+export default function InstructorVerificationPage() {
   const { data, isLoading } = useServerQuery(listInstructorApplications, ["instructor-applications"], {});
   const review = useServerFn(reviewInstructorApplication);
   const queryClient = useQueryClient();
@@ -36,8 +39,7 @@ function InstructorVerificationPage() {
 
   const openDocuments = async (uri) => {
     try {
-      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: uri, expires_in: 600 });
-      window.open(signed_url, "_blank", "noopener,noreferrer");
+      window.open(`/api/backend/files/private/${encodeURIComponent(uri)}`, "_blank", "noopener,noreferrer");
     } catch {
       toast.error("That document could not be opened.");
     }

@@ -1,14 +1,18 @@
+"use client";
+
+import { useServerQuery } from "@/lib/legacy-api-compat";
+import Link from "next/link";
 import { getMyAssessments } from "@/files/assessment.functions";
 import { getMyAssignments } from "@/files/assignment.functions";
-import PageHeader from "@/components//shared/PageHeader";
+import PageHeader from "@/components/shared/PageHeader";
 import LoadingBlock from "@/components/shared/LoadingBlock";
 import EmptyState from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 
-function ResultsPage() {
-  const assessments = (getMyAssessments, ["my-assessments"]);
-  const assignments = (getMyAssignments, ["my-assignments"]);
+export default function ResultsPage() {
+  const assessments = useServerQuery(getMyAssessments, ["my-assessments"]);
+  const assignments = useServerQuery(getMyAssignments, ["my-assignments"]);
 
   const quizRows = (assessments.data || []).filter((assessment) => assessment.attemptsUsed > 0);
   const gradedAssignments = (assignments.data || []).filter((assignment) => assignment.graded);
@@ -30,7 +34,7 @@ function ResultsPage() {
             <EmptyState
               title="No quiz results yet"
               description="Take an assessment and your mark will be recorded here."
-              action={<Button asChild variant="outline"><Link to="/assessments">Assessments</Link></Button>}
+              action={<Button asChild variant="outline"><Link href="/assessments">Assessments</Link></Button>}
             />
           </div>
         ) : (
@@ -72,7 +76,7 @@ function ResultsPage() {
             <EmptyState
               title="No graded assignments yet"
               description="When an instructor marks your work, the grade and feedback appear here."
-              action={<Button asChild variant="outline"><Link to="/assignments">Assignments</Link></Button>}
+              action={<Button asChild variant="outline"><Link href="/assignments">Assignments</Link></Button>}
             />
           </div>
         ) : (

@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+"use client";
+
+import { useServerQuery, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
+import { useState } from "react";
 import { FileCheck2, Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { getMyInstructorApplication, submitInstructorApplication } from "@/modules/instructors/instructor.functions";
+import { getMyInstructorApplication, submitInstructorApplication } from "@/files/instructor.functions";
 import PageHeader from "@/components/shared/PageHeader";
 import LoadingBlock from "@/components/shared/LoadingBlock";
 import StatusBadge from "@/components/shared/StatusBadge";
@@ -9,40 +12,33 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { apiUpload } from "@/lib/api-client";
+import { ApiRow } from "@/files/api-shapes";
 
-function ApplyPage() {
+export default function ApplyPage() {
     const { data, isLoading } = useServerQuery(getMyInstructorApplication, ["my-application"]);
-    const [form, setForm] = useState({
-        full_name: "",
-        phone: "",
-        expertise: "",
-        bio: "",
-        qualifications: "",
-        certifications: "",
-        experience_years: 0,
-        photo_url: "",
-        document_uris: [],
+    if (isLoading || !data) return <LoadingBlock label="Loading your application" />;
+    return <ApplicationForm key={data.actor?.id ?? "application"} data={data} />;
+}
+
+function ApplicationForm({ data }: { data: ApiRow }) {
+    const [form, setForm] = useState(() => {
+        const application = data.application;
+        return {
+            full_name: application?.full_name || data.actor?.full_name || "",
+            phone: application?.phone || data.actor?.phone || "",
+            expertise: application?.expertise || "",
+            bio: application?.bio || data.actor?.bio || "",
+            qualifications: application?.qualifications || "",
+            certifications: application?.certifications || "",
+            experience_years: application?.experience_years || 0,
+            photo_url: application?.photo_url || data.actor?.avatarUrl || "",
+            document_uris: application?.document_uris || [],
+        };
     });
     const [uploading, setUploading] = useState(false);
     const submit = (submitInstructorApplication);
     const queryClient = useQueryClient();
-
-    useEffect(() => {
-        if (!data?.actor) return;
-        const application = data.application;
-        setForm((current) => ({
-            ...current,
-            full_name: application?.full_name || data.actor.full_name || "",
-            phone: application?.phone || data.actor.phone || "",
-            expertise: application?.expertise || "",
-            bio: application?.bio || data.actor.bio || "",
-            qualifications: application?.qualifications || "",
-            certifications: application?.certifications || "",
-            experience_years: application?.experience_years || 0,
-            photo_url: application?.photo_url || data.actor.avatarUrl || "",
-            document_uris: application?.document_uris || [],
-        }));
-    }, [data?.actor?.id, data?.application?.id]);
 
     const mutation = useMutation({
         mutationFn: () => submit({ data: { ...form, experience_years: Number(form.experience_years) || 0 } }),
@@ -58,8 +54,8 @@ function ApplyPage() {
         if (!file) return;
         setUploading(true);
         try {
-            const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-            setForm((current) => ({ ...current, document_uris: [...current.document_uris, file_uri].slice(0, 6) }));
+            const uploaded = await apiUpload(file, "private");
+            setForm((current) => ({ ...current, document_uris: [...current.document_uris, uploaded.id].slice(0, 6) }));
             toast.success("Document attached (stored privately).");
         } catch {
             toast.error("The document could not be uploaded.");
@@ -67,8 +63,6 @@ function ApplyPage() {
             setUploading(false);
         }
     };
-
-    if (isLoading || !data) return <LoadingBlock label="Loading your application" />;
 
     const application = data.application;
     const locked = data.isInstructor || ["pending", "under_review", "approved"].includes(application?.status);
@@ -115,7 +109,7 @@ function ApplyPage() {
                         </div>
                         <div>
                             <Label htmlFor="f-years">Years of experience</Label>
-                            <Input id="f-years" type="number" min={0} value={form.experience_years} onChange={(e) => setForm({ ...form, experience_years: e.target.value })} className="mt-1.5" />
+                            <Input id="f-years" type="number" min={0} value={form.experience_years} onChange={(e) => setForm({ ...form, experience_years: Number(e.target.value) || 0 })} className="mt-1.5" />
                         </div>
                     </div>
                     <div>

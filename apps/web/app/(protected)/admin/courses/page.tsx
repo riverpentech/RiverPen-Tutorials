@@ -1,3 +1,7 @@
+"use client";
+
+import { useServerQuery, useServerFn, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { listCoursesForAdmin, moderateCourse } from "@/files/admin.functions";
@@ -19,7 +23,7 @@ const FILTERS = [
   ["rejected", "Rejected"],
 ];
 
-function AdminCoursesPage() {
+export default function AdminCoursesPage() {
   const [filter, setFilter] = useState("submitted");
   const { data, isLoading } = useServerQuery(listCoursesForAdmin, ["admin-courses", filter], { status: filter });
   const moderate = useServerFn(moderateCourse);
@@ -90,7 +94,7 @@ function AdminCoursesPage() {
                 {course.status === "published" && (
                   <>
                     <Button asChild size="sm" variant="outline">
-                      <Link to="/courses/$slug" params={{ slug: course.slug }}>View public page</Link>
+                      <Link href={`/courses/${encodeURIComponent(course.slug)}`}>View public page</Link>
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => mutation.mutate({ courseId: course.id, decision: "suspended" })}>
                       Suspend

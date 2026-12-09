@@ -6,6 +6,9 @@ export type AuthenticatedUser = {
   fullName: string;
   role: AuthRole;
   emailVerified: boolean;
+  headline?: string | null;
+  bio?: string | null;
+  phone?: string | null;
 };
 
 type ApiErrorBody = {
@@ -144,4 +147,8 @@ export function resetPassword(input: {
 
 export function signOut(): Promise<{ message: string }> {
   return requestJson("logout", { method: "POST" }, false);
+}
+
+export function getAuthenticatedUser(): Promise<AuthenticatedUser> {
+  return requestJson("me");
 }

@@ -7,6 +7,7 @@ type StatCardProps = {
   value: ReactNode;
   hint?: string;
   to?: string;
+  href?: string;
   icon?: LucideIcon;
 };
 
@@ -15,6 +16,7 @@ export default function StatCard({
   value,
   hint,
   to,
+  href,
   icon: Icon,
 }: StatCardProps) {
   const body = (
@@ -27,5 +29,6 @@ export default function StatCard({
       {hint && <p className="mt-1.5 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
-  return to ? <Link href={to} className="block">{body}</Link> : body;
+  const destination = to ?? href;
+  return destination ? <Link href={destination} className="block">{body}</Link> : body;
 }

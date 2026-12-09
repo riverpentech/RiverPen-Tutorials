@@ -1,10 +1,13 @@
+"use client";
+
+import { useServerQuery, useServerFn, useMutation, useNavigate } from "@/lib/legacy-api-compat";
 import { toast } from "sonner";
 import { createCourse } from "@/files/course-editor.functions";
 import { listCategories } from "@/files/catalog.functions";
 import CourseDetailsForm from "@/components/CourseDetailsForm";
 import PageHeader from "@/components/shared/PageHeader";
 
-function NewCoursePage() {
+export default function NewCoursePage() {
     const navigate = useNavigate();
     const { data: categories = [] } = useServerQuery(listCategories, ["categories"], {});
     const create = useServerFn(createCourse);
@@ -26,6 +29,7 @@ function NewCoursePage() {
                 description="Start with the details learners see first. You can edit everything before submitting for review."
             />
             <CourseDetailsForm
+                initial={{}}
                 categories={categories}
                 onSubmit={(payload) => mutation.mutate(payload)}
                 submitting={mutation.isPending}

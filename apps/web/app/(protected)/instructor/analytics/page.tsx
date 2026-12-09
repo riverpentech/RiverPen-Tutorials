@@ -1,3 +1,7 @@
+"use client";
+
+import { useServerQuery } from "@/lib/legacy-api-compat";
+import Link from "next/link";
 import { getInstructorAnalytics } from "@/files/instructor.functions";
 import PageHeader from "@/components/shared/PageHeader";
 import StatCard from "@/components/shared/StatCard";
@@ -7,7 +11,7 @@ import ProgressBar from "@/components/shared/ProgressBar";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 
-function InstructorAnalyticsPage() {
+export default function InstructorAnalyticsPage() {
   const { data, isLoading } = useServerQuery(getInstructorAnalytics, ["instructor-analytics"], {});
 
   return (
@@ -24,7 +28,7 @@ function InstructorAnalyticsPage() {
         <EmptyState
           title="No data yet"
           description="Analytics appear once you have courses with enrolments."
-          action={<Button asChild><Link to="/instructor/courses">My courses</Link></Button>}
+          action={<Button asChild><Link href="/instructor/courses">My courses</Link></Button>}
         />
       ) : (
         <>
@@ -50,7 +54,7 @@ function InstructorAnalyticsPage() {
                 {data.rows.map((row) => (
                   <tr key={row.id}>
                     <td className="px-4 py-3">
-                      <Link to="/instructor/courses/$courseId/analytics" params={{ courseId: row.id }} className="font-medium hover:text-primary">
+                      <Link href={`/instructor/courses/${encodeURIComponent(row.id)}/analytics`} className="font-medium hover:text-primary">
                         {row.title}
                       </Link>
                     </td>

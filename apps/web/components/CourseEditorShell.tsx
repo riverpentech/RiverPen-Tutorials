@@ -16,7 +16,7 @@ export default function CourseEditorShell({ course, active, children }) {
     return (
         <div className="space-y-6">
             <div>
-                <Link to="/instructor/courses" className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground">
+                <Link href="/instructor/courses" className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground">
                     <ArrowLeft className="h-3.5 w-3.5" /> My courses
                 </Link>
                 <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -24,8 +24,7 @@ export default function CourseEditorShell({ course, active, children }) {
                     <StatusBadge status={course.status} label={COURSE_STATUS_LABELS[course.status]} />
                     {course.status === "published" && course.slug && (
                         <Link
-                            to="/courses/$slug"
-                            params={{ slug: course.slug }}
+                            href={`/courses/${encodeURIComponent(course.slug)}`}
                             className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
                             View public page <ExternalLink className="h-3 w-3" />
@@ -43,8 +42,7 @@ export default function CourseEditorShell({ course, active, children }) {
                 {TABS.map((tab) => (
                     <Link
                         key={tab.key}
-                        to={tab.path}
-                        params={{ courseId: course.id }}
+                        href={tab.path.replace("$courseId", encodeURIComponent(course.id))}
                         className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${active === tab.key
                             ? "border-primary text-primary"
                             : "border-transparent text-muted-foreground hover:text-foreground"

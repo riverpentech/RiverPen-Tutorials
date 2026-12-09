@@ -1,10 +1,10 @@
 import CoursePlayer from "@/components/CoursePlayer";
 
-export const Route = createFileRoute("/learn/$courseId/")({
-  component: LearnIndexRoute,
-});
-
-function LearnIndexRoute() {
-  const { courseId } = Route.useParams();
-  return <CoursePlayer courseId={courseId} />;
+export default async function LearnPage({
+  params,
+}: {
+  params: Promise<{ courseId: string }>;
+}) {
+  const { courseId } = await params;
+  return <CoursePlayer courseId={courseId} lessonId={undefined} />;
 }

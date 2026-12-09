@@ -1,3 +1,7 @@
+"use client";
+
+import { useServerQuery } from "@/lib/legacy-api-compat";
+import Link from "next/link";
 import { getAdminOverview } from "@/files/admin.functions";
 import PageHeader from "@/components/shared/PageHeader";
 import StatCard from "@/components/shared/StatCard";
@@ -5,7 +9,7 @@ import LoadingBlock from "@/components/shared/LoadingBlock";
 import { formatPrice } from "@/lib/format";
 
 export default function AdminOverview() {
-  const { data, isLoading } = useServerQuery(getAdminOverview, ["admin-overview"], {}, { refetchInterval: 120000 });
+  const { data, isLoading } = useServerQuery(getAdminOverview, ["admin-overview"], undefined, { refetchInterval: 120000 });
 
   return (
     <div className="space-y-6">
@@ -20,17 +24,17 @@ export default function AdminOverview() {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Registered users" value={data?.users?.total ?? 0} to="/admin/users" />
-            <StatCard label="Verified instructors" value={data?.users?.instructors ?? 0} to="/admin/instructors" />
-            <StatCard label="Published courses" value={data?.courses?.published ?? 0} to="/admin/courses" />
-            <StatCard label="Active enrolments" value={data?.enrolments?.active ?? 0} to="/admin/enrolments" />
+            <StatCard label="Registered users" value={data?.users?.total ?? 0} href="/admin/users" />
+            <StatCard label="Verified instructors" value={data?.users?.instructors ?? 0} href="/admin/instructors" />
+            <StatCard label="Published courses" value={data?.courses?.published ?? 0} href="/admin/courses" />
+            <StatCard label="Active enrolments" value={data?.enrolments?.active ?? 0} href="/admin/enrolments" />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Payment volume" value={formatPrice(data?.payments?.volume ?? 0)} to="/admin/payments" />
-            <StatCard label="Failed payments" value={data?.payments?.failed ?? 0} to="/admin/payments" />
-            <StatCard label="Pending applications" value={data?.applications?.pending ?? 0} to="/admin/instructors" />
-            <StatCard label="Open reports" value={data?.moderation?.openReports ?? 0} to="/admin/moderation" />
+            <StatCard label="Payment volume" value={formatPrice(data?.payments?.volume ?? 0)} href="/admin/payments" />
+            <StatCard label="Failed payments" value={data?.payments?.failed ?? 0} href="/admin/payments" />
+            <StatCard label="Pending applications" value={data?.applications?.pending ?? 0} href="/admin/instructors" />
+            <StatCard label="Open reports" value={data?.moderation?.openReports ?? 0} href="/admin/moderation" />
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
@@ -39,19 +43,19 @@ export default function AdminOverview() {
               <ul className="mt-3 space-y-2 text-sm">
                 <li className="flex items-center justify-between">
                   <span className="text-muted-foreground">Instructor applications waiting</span>
-                  <Link to="/admin/instructors" className="font-semibold text-primary">{data?.applications?.pending ?? 0}</Link>
+                  <Link href="/admin/instructors" className="font-semibold text-primary">{data?.applications?.pending ?? 0}</Link>
                 </li>
                 <li className="flex items-center justify-between">
                   <span className="text-muted-foreground">Courses pending review</span>
-                  <Link to="/admin/courses" className="font-semibold text-primary">{data?.courses?.total - data?.courses?.published || 0}</Link>
+                  <Link href="/admin/courses" className="font-semibold text-primary">{data?.courses?.total - data?.courses?.published || 0}</Link>
                 </li>
                 <li className="flex items-center justify-between">
                   <span className="text-muted-foreground">Payments awaiting confirmation</span>
-                  <Link to="/admin/payments" className="font-semibold text-primary">{data?.payments?.pending ?? 0}</Link>
+                  <Link href="/admin/payments" className="font-semibold text-primary">{data?.payments?.pending ?? 0}</Link>
                 </li>
                 <li className="flex items-center justify-between">
                   <span className="text-muted-foreground">Open moderation reports</span>
-                  <Link to="/admin/moderation" className="font-semibold text-primary">{data?.moderation?.openReports ?? 0}</Link>
+                  <Link href="/admin/moderation" className="font-semibold text-primary">{data?.moderation?.openReports ?? 0}</Link>
                 </li>
               </ul>
             </div>
@@ -61,7 +65,7 @@ export default function AdminOverview() {
                 Enrolment and payment changes are transactional at the record level and idempotent: a repeated
                 M-Pesa callback or a double tap cannot create a second enrolment or a second charge.
               </p>
-              <Link to="/admin/audit" className="mt-4 inline-block text-xs font-semibold text-primary">
+              <Link href="/admin/audit" className="mt-4 inline-block text-xs font-semibold text-primary">
                 Review the audit log →
               </Link>
             </div>

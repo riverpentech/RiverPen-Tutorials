@@ -1,3 +1,6 @@
+"use client";
+
+import { useServerQuery, useServerFn, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
 import { useState } from "react";
 import { toast } from "sonner";
 import { listEnrolments, setEnrolmentStatus } from "@/files/enrolment.functions";
@@ -5,13 +8,12 @@ import PageHeader from "@/components/shared/PageHeader";
 import LoadingBlock from "@/components/shared/LoadingBlock";
 import StatusBadge from "@/components/shared/StatusBadge";
 import ProgressBar from "@/components/shared/ProgressBar";
-import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDate } from "@/lib/format";
 
 const STATUSES = ["all", "active", "completed", "pending_payment", "cancelled", "suspended", "refunded"];
 
-function AdminEnrolmentsPage() {
+export default function AdminEnrolmentsPage() {
   const [status, setStatus] = useState("all");
   const { data, isLoading } = useServerQuery(listEnrolments, ["admin-enrolments", status], status === "all" ? {} : { status });
   const update = useServerFn(setEnrolmentStatus);
@@ -60,7 +62,7 @@ function AdminEnrolmentsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border/70 bg-card">
-              {(data?.items || []).map((enrolment) => (
+              {(data || []).map((enrolment) => (
                 <tr key={enrolment.id}>
                   <td className="px-4 py-3">
                     <p className="font-medium">{enrolment.learner_name || "Learner"}</p>

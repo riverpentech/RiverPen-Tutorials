@@ -1,12 +1,23 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { serverApiRequest } from "@/lib/server-api";
 import { CheckCircle2, Clock, Globe, PlayCircle, Users } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import RatingStars from "@/components/shared/RatingStars";
 import EnrolPanel from "@/components/EnrolPanel";
-import { getCourseBySlug } from "@/files/catalog.functions";
+import { toCourseDetailView } from "@/files/catalog.functions";
 import { DIFFICULTY_LABELS, formatDate, formatDuration } from "@/lib/format";
 
-function CourseDetailPage() {
-  const { course, sections, reviews } = Route.useLoaderData();
+export default async function CourseDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const response = await serverApiRequest(`catalog/courses/${encodeURIComponent(slug)}`);
+  if (response.status === 404) notFound();
+  if (!response.ok) throw new Error(`Could not load course (${response.status}).`);
+  const { course, sections, reviews } = toCourseDetailView(await response.json());
   const lessonCount = sections.reduce((total, section) => total + section.lessons.length, 0);
 
   return (
@@ -14,7 +25,7 @@ function CourseDetailPage() {
       <div className="border-b border-border/70 bg-secondary/40">
         <div className="page-shell py-10 sm:py-14">
           <nav className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Link to="/courses" className="hover:text-foreground">Courses</Link>
+            <Link href="/courses" className="hover:text-foreground">Courses</Link>
             <span>/</span>
             <span>{course.category_name || "Catalogue"}</span>
           </nav>
@@ -48,8 +59,7 @@ function CourseDetailPage() {
               <p className="mt-5 text-sm">
                 Taught by{" "}
                 <Link
-                  to="/instructors/$instructorId"
-                  params={{ instructorId: course.instructor_id }}
+                  href={`/instructors/${encodeURIComponent(course.instructor_id)}`}
                   className="font-semibold text-primary hover:underline"
                 >
                   {course.instructor_name}
@@ -79,7 +89,7 @@ function CourseDetailPage() {
 
           {course.objectives?.length > 0 && (
             <section>
-              <h2 className="text-[22px] font-bold">What you'll be able to do</h2>
+              <h2 className="text-[22px] font-bold">What you&apos;ll be able to do</h2>
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {course.objectives.map((objective) => (
                   <li key={objective} className="flex gap-2.5 text-sm text-muted-foreground">
@@ -100,7 +110,7 @@ function CourseDetailPage() {
               )}
               {course.target_audience && (
                 <div className="surface p-5">
-                  <p className="eyebrow">Who it's for</p>
+                  <p className="eyebrow">Who it&apos;s for</p>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{course.target_audience}</p>
                 </div>
               )}

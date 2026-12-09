@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import { Download, Loader2, Paperclip } from "lucide-react";
 import { toast } from "sonner";
@@ -11,11 +13,7 @@ export default function LessonResources({ resources }) {
     const open = async (resource) => {
         setBusyId(resource.id);
         try {
-            const { signed_url } = await integrations.Core.CreateFileSignedUrl({
-                file_uri: resource.file_uri,
-                expires_in: 600,
-            });
-            window.open(signed_url, "_blank", "noopener,noreferrer");
+            window.open(`/api/backend/files/private/${encodeURIComponent(resource.file_uri)}`, "_blank", "noopener,noreferrer");
         } catch {
             toast.error("That file could not be opened. It may have been removed.");
         } finally {

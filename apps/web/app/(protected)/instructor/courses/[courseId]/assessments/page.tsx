@@ -1,3 +1,7 @@
+"use client";
+
+import { useServerQuery, useMutation, useQueryClient, useQuery } from "@/lib/legacy-api-compat";
+import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Eye, EyeOff, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -17,8 +21,8 @@ import LoadingBlock from "@/components/shared/LoadingBlock";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 
-function AssessmentsPage() {
-    const { courseId } = Route.useParams();
+export default function AssessmentsPage() {
+    const { courseId } = useParams<{ courseId: string }>();
     const queryClient = useQueryClient();
     const { data: course } = useServerQuery(getCourseForEditor, ["course-editor", courseId], { courseId });
     const { data: assessments = [], isLoading } = useServerQuery(

@@ -1,3 +1,6 @@
+"use client";
+
+import { useServerQuery } from "@/lib/legacy-api-compat";
 import { RefreshCw } from "lucide-react";
 import { checkPaymentStatus, getMyPayments } from "@/files/payment.functions";
 import PageHeader from "@/components/shared/PageHeader";
@@ -7,7 +10,7 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { formatDateTime, formatPrice } from "@/lib/format";
 
-function PaymentsPage() {
+export default function PaymentsPage() {
   const { data, isLoading, refetch } = useServerQuery(getMyPayments, ["my-payments"]);
   const check = (checkPaymentStatus);
 
