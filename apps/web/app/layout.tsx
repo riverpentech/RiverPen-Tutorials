@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { Syne, Noto_Sans, Playfair_Display } from "next/font/google";
+import { Syne, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 import { AuthProvider } from "@/lib/auth-context";
+import { Pointer } from "@/components/ui/pointer";
 
 const playfairDisplayHeading = Playfair_Display({subsets:['latin'],variable:'--font-heading'});
-
-const notoSans = Noto_Sans({subsets:['latin'],variable:'--font-sans'});
 
 const syne = Syne({
   variable: "--font-syne",
@@ -25,15 +24,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("h-full", "antialiased", syne.variable, "font-sans", notoSans.variable, playfairDisplayHeading.variable)}
+      className={cn("h-full", "antialiased", syne.variable, "font-sans", playfairDisplayHeading.variable)}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col bg-background font-syne text-foreground antialiased ">
         <ThemeProvider
         attribute="class"
         defaultTheme="system"
         enableSystem
         disableTransitionOnChange
         >
+            <Pointer>
+              <div className="text-2xl">👆</div>
+            </Pointer>
           <AuthProvider>{children}</AuthProvider>
         </ThemeProvider>
       </body>

@@ -1,8 +1,8 @@
 {
-  "schemaVersion": "1",
+  "formatVersion": 1,
   "targetFamily": "sql",
   "target": "postgres",
-  "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
+  "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
   "roots": {
     "Assessment": {
       "model": "Assessment",
@@ -6529,26 +6529,6 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "Course_instructorId_idx_6b1d9b50"
-                  },
-                  "onDelete": "restrict",
-                  "source": {
-                    "columns": [
-                      "instructorId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "Course"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "User"
-                  }
-                },
-                {
-                  "index": {
                     "name": "Course_categoryId_idx_15c304f2"
                   },
                   "onDelete": "setNull",
@@ -6565,6 +6545,26 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "CourseCategory"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Course_instructorId_idx_6b1d9b50"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "instructorId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Course"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
                   }
                 }
               ],
@@ -7067,26 +7067,6 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "DiscussionPost_courseId_idx_12f72d2a"
-                  },
-                  "onDelete": "cascade",
-                  "source": {
-                    "columns": [
-                      "courseId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "DiscussionPost"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "Course"
-                  }
-                },
-                {
-                  "index": {
                     "name": "DiscussionPost_authorId_idx_e47547ed"
                   },
                   "onDelete": "cascade",
@@ -7103,6 +7083,26 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "DiscussionPost_courseId_idx_12f72d2a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "courseId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "DiscussionPost"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Course"
                   }
                 }
               ],
@@ -7295,26 +7295,6 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "Enrolment_learnerId_idx_a2f7d5dc"
-                  },
-                  "onDelete": "cascade",
-                  "source": {
-                    "columns": [
-                      "learnerId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "Enrolment"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "User"
-                  }
-                },
-                {
-                  "index": {
                     "name": "Enrolment_courseId_idx_12f72d2a"
                   },
                   "onDelete": "restrict",
@@ -7331,6 +7311,26 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "Course"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Enrolment_learnerId_idx_a2f7d5dc"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "learnerId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Enrolment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
                   }
                 }
               ],
@@ -8372,26 +8372,6 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "Payment_learnerId_idx_a2f7d5dc"
-                  },
-                  "onDelete": "restrict",
-                  "source": {
-                    "columns": [
-                      "learnerId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "Payment"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "User"
-                  }
-                },
-                {
-                  "index": {
                     "name": "Payment_courseId_idx_12f72d2a"
                   },
                   "onDelete": "restrict",
@@ -8428,6 +8408,26 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "Enrolment"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Payment_learnerId_idx_a2f7d5dc"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "learnerId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Payment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
                   }
                 }
               ],
@@ -8574,26 +8574,6 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "PaymentRefund_paymentId_idx_b2fe9a10"
-                  },
-                  "onDelete": "restrict",
-                  "source": {
-                    "columns": [
-                      "paymentId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "PaymentRefund"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "Payment"
-                  }
-                },
-                {
-                  "index": {
                     "name": "PaymentRefund_learnerId_idx_a2f7d5dc"
                   },
                   "onDelete": "restrict",
@@ -8610,6 +8590,26 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "PaymentRefund_paymentId_idx_b2fe9a10"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "paymentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PaymentRefund"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Payment"
                   }
                 }
               ],
@@ -9466,10 +9466,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "a75e054b55ca8177ad84cd8b54a2c5123fe0de9491f6d74b4ad7896560c16741"
+    "storageHash": "f2c20bc7d69abb4de128fe659f3b724b8f7e2b68a3593ff94728ad5271adbec0"
   },
   "execution": {
-    "executionHash": "9585f9ed10fc2be8b98451adde70ac116413f0f302a838dc4cf9bd09ce9fcb3e",
+    "executionHash": "1daf438f05107a262028eb7350f79a8f20a9dea09b2cf32bbf31b03002c00bdf",
     "mutations": {
       "defaults": [
         {
@@ -10129,34 +10129,28 @@
       ]
     }
   },
-  "capabilities": {
-    "postgres": {
-      "distinctOn": true,
-      "forKeyShare": true,
-      "forNoKeyUpdate": true,
-      "jsonAgg": true,
-      "lateral": true,
-      "limit": true,
-      "orderBy": true,
-      "returning": true
-    },
-    "sql": {
-      "checkConstraint": true,
-      "defaultInInsert": true,
-      "enums": true,
-      "forShare": true,
-      "forUpdate": true,
-      "insertOnConflictSkip": true,
-      "insertOnConflictTarget": true,
-      "insertOnConflictWithoutTarget": true,
-      "lateral": true,
-      "lockNowait": true,
-      "lockOf": true,
-      "lockSkipLocked": true,
-      "returning": true,
-      "scalarList": true
-    }
-  },
+  "requiredCapabilities": [
+    "conn.interactiveTransactions",
+    "db.checkConstraint",
+    "db.defaultInInsert",
+    "db.distinctOn",
+    "db.forKeyShare",
+    "db.forNoKeyUpdate",
+    "db.forShare",
+    "db.forUpdate",
+    "db.insertOnConflictSkip",
+    "db.insertOnConflictTarget",
+    "db.insertOnConflictWithoutTarget",
+    "db.jsonAgg",
+    "db.jsonAggWithoutTruncation",
+    "db.lateral",
+    "db.lockNowait",
+    "db.lockOf",
+    "db.lockSkipLocked",
+    "db.outerReferencesInDerivedTables",
+    "db.returning",
+    "db.scalarList"
+  ],
   "extensions": {},
   "meta": {},
   "_generated": {

@@ -33,9 +33,16 @@ export function toCourseDetailView(course: ApiRow) {
   };
 }
 
-export function listCourses(input: Record<string, unknown> = {}) {
+export function listCourses(
+  input: Record<string, unknown> = {},
+  options: { signal?: AbortSignal } = {},
+) {
   const data = (input.data as Record<string, unknown> | undefined) ?? input;
-  return apiGet<ApiRow>("catalog/courses", data as Record<string, string | number | boolean | undefined>).then((result) => ({
+  return apiGet<ApiRow>(
+    "catalog/courses",
+    data as Record<string, string | number | boolean | undefined>,
+    options,
+  ).then((result) => ({
     ...result,
     items: mapApiRows(result.items ?? [], toCatalogCourse),
   }));

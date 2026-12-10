@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { motion, prefersReducedMotion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ModeToggle } from '../ModeToggle';
 
 export const easeOutExpo = [0.22, 1, 0.36, 1] as const;
@@ -15,7 +15,7 @@ const Navbar = () => {
         initial={{ opacity: 0, y: prefersReducedMotion ? 0 : -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: prefersReducedMotion ? 0 : 0.45, ease: easeOutExpo }}
-        className="w-full max-w-7xl mx-auto px-6 sm:px-10 py-6 flex items-center justify-between"
+        className="mx-auto flex w-full max-w-[90rem] items-center justify-between px-5 py-6 sm:px-8 lg:px-12 xl:px-16"
       >
         <Link href="/" className="flex items-center gap-3 group">
           <Image

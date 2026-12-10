@@ -16,6 +16,10 @@ type ApiErrorBody = {
   message?: string | string[];
 };
 
+type ApiRequestOptions = {
+  signal?: AbortSignal;
+};
+
 async function parseResponse<T>(response: Response): Promise<T> {
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
@@ -55,11 +59,13 @@ function buildUrl(
 export async function apiGet<T = ApiRow>(
   path: string,
   query?: Record<string, string | number | boolean | undefined | null>,
+  options: ApiRequestOptions = {},
 ): Promise<T> {
   const response = await fetch(buildUrl(path, query), {
     method: "GET",
     credentials: "include",
     cache: "no-store",
+    signal: options.signal,
     headers: { Accept: "application/json" },
   });
   return parseResponse<T>(response);

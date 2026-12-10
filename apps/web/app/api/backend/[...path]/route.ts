@@ -71,6 +71,7 @@ async function forward(
       headers,
       body,
       cache: "no-store",
+      signal: request.signal,
     });
   };
 
@@ -90,6 +91,7 @@ async function forward(
           ...(forwardedFor ? { "X-Forwarded-For": forwardedFor } : {}),
         },
         cache: "no-store",
+        signal: request.signal,
       });
 
       if (refresh.ok) {
@@ -99,6 +101,9 @@ async function forward(
       }
     }
   } catch (error) {
+    if (request.signal.aborted) {
+      throw error;
+    }
     if (error instanceof TypeError) {
       return Response.json(
         { message: "Backend service is unavailable." },
