@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={cn("h-full", "antialiased", syne.variable, "font-sans", playfairDisplayHeading.variable)}
     >
-      <body className="min-h-full flex flex-col bg-background font-syne text-foreground antialiased ">
+      <body className="min-h-full flex flex-col bg-background font-syne text-foreground antialiased">
         <ThemeProvider
         attribute="class"
         defaultTheme="system"
