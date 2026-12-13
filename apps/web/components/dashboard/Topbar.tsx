@@ -58,7 +58,7 @@ export default function Topbar({
           <Link
             href="/notifications"
             aria-label="Notifications"
-            className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="cursor-none rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <Bell className="h-4 w-4" aria-hidden="true" />
           </Link>
@@ -70,6 +70,7 @@ export default function Topbar({
             onClick={onSignOut}
             disabled={signingOut}
             aria-label="Sign out"
+            className="cursor-none"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Sign out</span>

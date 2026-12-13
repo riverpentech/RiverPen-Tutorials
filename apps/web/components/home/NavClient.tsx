@@ -74,7 +74,7 @@ export function NavbarClient({ authenticated }: NavbarClientProps) {
           ) : (
             <Link
               href="/signin"
-              className="inline-flex items-center justify-center rounded-lg bg-brand-blue hover:bg-brand-blue-soft text-white text-sm sm:text-base font-semibold px-5 py-2.5 glow-blue transition-colors duration-200 coursor-none"
+              className="inline-flex items-center justify-center rounded-lg bg-brand-blue hover:bg-brand-blue-soft text-white text-sm sm:text-base font-semibold px-5 py-2.5 glow-blue transition-colors duration-200 cursor-none"
             >
               Sign In
             </Link>
