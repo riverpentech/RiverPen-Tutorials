@@ -34,7 +34,7 @@ export default function DashboardShell({
   }
 
   return (
-    <div className="min-h-screen bg-muted/30">
+    <div className="min-h-screen bg-background">
       <Suspense
         fallback={
           <SidebarFallback

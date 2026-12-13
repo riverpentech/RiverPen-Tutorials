@@ -60,6 +60,7 @@ export default function GradingPage() {
                 size="sm"
                 variant={filter === value ? "default" : "outline"}
                 onClick={() => setFilter(value)}
+                className="cursor-none hover:scale-105 rounded-md transition-all duration-200 hover:border-primary/40 active:scale-[0.98]"
               >
                 {label}
               </Button>
@@ -73,7 +74,7 @@ export default function GradingPage() {
       ) : !data?.length ? (
         <EmptyState
           title="Nothing to grade"
-          description="When a learner submits work for one of your published assignments, it appears here."
+          description="Give them something."
         />
       ) : (
         <div className="space-y-3">

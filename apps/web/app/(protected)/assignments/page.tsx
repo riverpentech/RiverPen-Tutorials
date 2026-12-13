@@ -20,7 +20,6 @@ export default function AssignmentsPage() {
       <PageHeader
         eyebrow="Assessment"
         title="Assignments"
-        description="Submit your work, track its status and read the instructor's feedback."
       />
 
       {isLoading ? (
@@ -28,8 +27,10 @@ export default function AssignmentsPage() {
       ) : !data?.length ? (
         <EmptyState
           title="No assignments yet"
-          description="Assignments set by your instructors appear here once they are published."
-          action={<Button asChild variant="outline"><Link href="/my-courses">My courses</Link></Button>}
+          description="When they're due they're due."
+          action={<Button asChild variant="outline" className="cursor-none hover:scale-95 rounded-md transition-all duration-200 hover:border-primary/40 active:scale-[0.98]">
+            <Link href="/my-courses">My courses</Link>
+          </Button>}
         />
       ) : (
         <div className="space-y-4">

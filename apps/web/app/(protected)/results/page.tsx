@@ -22,7 +22,6 @@ export default function ResultsPage() {
       <PageHeader
         eyebrow="Record"
         title="Grades and results"
-        description="Every mark recorded against your account, from server-graded quizzes to instructor-graded assignments."
       />
 
       <section>
@@ -33,8 +32,10 @@ export default function ResultsPage() {
           <div className="mt-3">
             <EmptyState
               title="No quiz results yet"
-              description="Take an assessment and your mark will be recorded here."
-              action={<Button asChild variant="outline"><Link href="/assessments">Assessments</Link></Button>}
+              description="Don't worry, you'll get quizzed soon."
+              action={<Button asChild variant="outline" className="cursor-none hover:scale-95 rounded-md transition-all duration-200 hover:border-primary/40 active:scale-[0.98]">
+                <Link href="/assessments">Assessments</Link>
+              </Button>}
             />
           </div>
         ) : (
@@ -75,8 +76,10 @@ export default function ResultsPage() {
           <div className="mt-3">
             <EmptyState
               title="No graded assignments yet"
-              description="When an instructor marks your work, the grade and feedback appear here."
-              action={<Button asChild variant="outline"><Link href="/assignments">Assignments</Link></Button>}
+              description="You're lucky you don't have any yet."
+              action={<Button asChild variant="outline" className="cursor-none hover:scale-95 rounded-md transition-all duration-200 hover:border-primary/40 active:scale-[0.98]">
+                <Link href="/assignments">Assignments</Link>
+              </Button>}
             />
           </div>
         ) : (

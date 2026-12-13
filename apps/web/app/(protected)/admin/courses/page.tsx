@@ -48,11 +48,11 @@ export default function AdminCoursesPage() {
       <PageHeader
         eyebrow="Administration"
         title="Course moderation"
-        description="Approve, reject, suspend or publish instructor courses. Learners only ever see published courses."
+        description="Review courses under Submitted. Approve a course first, then select Approved and choose Publish. Learners can access it once its status is Published."
         actions={
           <div className="flex flex-wrap gap-1.5">
             {FILTERS.map(([value, label]) => (
-              <Button key={value} size="sm" variant={filter === value ? "default" : "outline"} onClick={() => setFilter(value)}>
+              <Button key={value} size="sm" variant={filter === value ? "default" : "outline"} onClick={() => setFilter(value)} className="cursor-none rounded-md">
                 {label}
               </Button>
             ))}

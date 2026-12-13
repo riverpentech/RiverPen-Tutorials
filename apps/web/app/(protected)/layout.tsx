@@ -20,7 +20,7 @@ export default function ProtectedLayout({
   children: ReactNode;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-muted/30" />}>
+    <Suspense fallback={<div className="min-h-screen bg-background" />}>
       <ProtectedContent>{children}</ProtectedContent>
     </Suspense>
   );

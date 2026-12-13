@@ -43,7 +43,7 @@ export default function NotificationsPage() {
       {isLoading ? (
         <LoadingBlock label="Loading notifications" />
       ) : !data?.items?.length ? (
-        <EmptyState title="Nothing new" description="You will be notified here when something needs your attention." />
+        <EmptyState title="Nothing new" description="Explore other modules we'll let you know." />
       ) : (
         <div className="space-y-2">
           {data.items.map((notification) => (

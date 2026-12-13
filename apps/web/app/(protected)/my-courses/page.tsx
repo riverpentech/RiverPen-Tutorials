@@ -107,9 +107,9 @@ export default async function MyCoursesPage() {
             {enrolments.length === 0 && (
                 <EmptyState
                     title="You haven't enrolled in a course yet"
-                    description="Browse the catalogue and enrol in a free course to start immediately, or pay by M-Pesa for a premium one."
+                    description="Browse the catalogue and enrol in a course."
                     action={
-                        <Button asChild>
+                        <Button asChild className="cursor-none hover:scale-105 text-gray-700 rounded-md transition-all duration-200 hover:border-primary/40 active:scale-[0.98]">
                             <Link href="/courses">Browse courses</Link>
                         </Button>
                     }

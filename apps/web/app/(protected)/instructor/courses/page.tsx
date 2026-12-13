@@ -21,7 +21,7 @@ export default function MyCoursesPage() {
         title="My courses"
         description="Draft, submit, publish and maintain the courses you own."
         actions={
-          <Button asChild size="sm">
+          <Button asChild size="sm" className="cursor-none hover:scale-95 rounded-md transition-all duration-200 hover:border-primary/40 active:scale-[0.98]">
             <Link href="/instructor/courses/new">
               <Plus className="mr-1 h-3.5 w-3.5" /> New course
             </Link>
@@ -35,7 +35,7 @@ export default function MyCoursesPage() {
         <EmptyState
           title="You have not created a course yet"
           description="A course is built from sections and lessons. Start with the details, then add the curriculum."
-          action={<Button asChild><Link href="/instructor/courses/new">Create your first course</Link></Button>}
+          action={<Button asChild className="cursor-none hover:scale-95 rounded-md transition-all duration-200 hover:border-primary/40 active:scale-[0.98]"><Link href="/instructor/courses/new">Create your first course</Link></Button>}
         />
       ) : (
         <div className="overflow-hidden rounded-xl border border-border/80">

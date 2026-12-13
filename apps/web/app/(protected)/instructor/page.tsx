@@ -22,7 +22,7 @@ export default function InstructorDashboard() {
         title="Instructor workspace"
         description="Your courses, learners and the work waiting for your attention."
         actions={
-          <Button asChild size="sm">
+          <Button asChild size="sm" className="cursor-none hover:scale-95 rounded-md transition-all duration-200 hover:border-primary/40 active:scale-[0.98]">
             <Link href="/instructor/courses/new">
               <Plus className="mr-1 h-3.5 w-3.5" /> New course
             </Link>
@@ -53,7 +53,7 @@ export default function InstructorDashboard() {
                 <EmptyState
                   title="No courses yet"
                   description="Create your first course, add sections and lessons, then submit it for review."
-                  action={<Button asChild><Link href="/instructor/courses/new">Create a course</Link></Button>}
+                  action={<Button asChild className="cursor-none hover:scale-95 rounded-md transition-all duration-200 hover:border-primary/40 active:scale-[0.98]"><Link href="/instructor/courses/new">Create a course</Link></Button>}
                 />
               ) : (
                 data.courses.slice(0, 5).map((course) => (

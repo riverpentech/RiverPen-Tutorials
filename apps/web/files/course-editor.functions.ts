@@ -15,6 +15,8 @@ function editorPayload(input: unknown) {
     ...(data.description !== undefined ? { description: data.description } : {}),
     ...(data.category_id !== undefined ? { categoryId: data.category_id } : {}),
     ...(data.language !== undefined ? { language: data.language } : {}),
+    ...(data.type !== undefined ? { type: data.type } : {}),
+    ...(data.content !== undefined ? { content: data.content } : {}),
     ...(data.objectives !== undefined ? { objectives: data.objectives } : {}),
     ...(data.prerequisites !== undefined
       ? { prerequisites: Array.isArray(data.prerequisites) ? data.prerequisites : String(data.prerequisites).split(/\r?\n/).map((value) => value.trim()).filter(Boolean) }

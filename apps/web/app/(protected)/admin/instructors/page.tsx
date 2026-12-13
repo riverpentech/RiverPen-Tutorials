@@ -87,10 +87,10 @@ export default function InstructorVerificationPage() {
                 </div>
               )}
               <div className="mt-4 flex flex-wrap gap-2 border-t border-border/70 pt-4">
-                <Button size="sm" onClick={() => mutation.mutate({ applicationId: application.id, decision: "approved" })}>
+                <Button size="sm" onClick={() => mutation.mutate({ applicationId: application.id, decision: "approved" })} className="cursor-none hover:scale-95 group rounded-md">
                   Approve
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => mutation.mutate({ applicationId: application.id, decision: "under_review" })}>
+                <Button size="sm" variant="outline" onClick={() => mutation.mutate({ applicationId: application.id, decision: "under_review" })} className="cursor-none hover:scale-95 group rounded-md">
                   Mark under review
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setDialog(application)}>

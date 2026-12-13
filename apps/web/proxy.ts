@@ -187,6 +187,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   if (
     matchesRoot(pathname, "/instructor") &&
+    pathname !== "/instructor/apply" &&
     auth.user.role !== "INSTRUCTOR" &&
     auth.user.role !== "ADMIN"
   ) {

@@ -20,7 +20,7 @@ export default function AssessmentsPage() {
       <PageHeader
         eyebrow="Assessment"
         title="Quizzes and exams"
-        description="Assessments from the courses you are enrolled in. Marks are calculated on the server when you submit."
+        description="Assessments from the courses you are enrolled in."
       />
 
       {isLoading ? (
@@ -28,8 +28,8 @@ export default function AssessmentsPage() {
       ) : !data?.length ? (
         <EmptyState
           title="No assessments available"
-          description="Once an instructor publishes a quiz for a course you are enrolled in, it appears here."
-          action={<Button asChild variant="outline"><Link href="/my-courses">My courses</Link></Button>}
+          description="Be on the lookout for new assessments."
+          action={<Button asChild variant="outline"><Link href="/my-courses" className="cursor-none hover:scale-95">My courses</Link></Button>}
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">

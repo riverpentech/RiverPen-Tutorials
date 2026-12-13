@@ -19,7 +19,7 @@ export default function InstructorAnalyticsPage() {
       <PageHeader
         eyebrow="Teaching"
         title="Analytics"
-        description="How your courses are performing, read straight from enrolment and payment records."
+        description="How your courses are performing."
       />
 
       {isLoading ? (
@@ -28,7 +28,7 @@ export default function InstructorAnalyticsPage() {
         <EmptyState
           title="No data yet"
           description="Analytics appear once you have courses with enrolments."
-          action={<Button asChild><Link href="/instructor/courses">My courses</Link></Button>}
+          action={<Button asChild className="cursor-none hover:scale-95 rounded-md transition-all duration-200 hover:border-primary/40 active:scale-[0.98]"><Link href="/instructor/courses">My courses</Link></Button>}
         />
       ) : (
         <>

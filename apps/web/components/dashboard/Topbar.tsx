@@ -39,7 +39,7 @@ export default function Topbar({
         <button
           type="button"
           onClick={onMenu}
-          className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+          className="cursor-none rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
           aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
           aria-controls="dashboard-sidebar"
           aria-expanded={menuOpen}

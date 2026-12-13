@@ -48,8 +48,8 @@ export default function CategoriesPage() {
         title="Categories"
         description="Categories organise the catalogue learners browse."
         actions={
-          <Button size="sm" onClick={() => { setForm({ name: "", description: "", position: data?.length || 0 }); setDialog({}); }}>
-            <Plus className="mr-1 h-3.5 w-3.5" /> New category
+          <Button size="sm" onClick={() => { setForm({ name: "", description: "", position: data?.length || 0 }); setDialog({}); }} className="cursor-none hover:scale-95 rounded-md">
+             New category
           </Button>
         }
       />

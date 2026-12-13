@@ -195,13 +195,12 @@ export default function CourseDetailsForm({ initial, categories, onSubmit, submi
                                 onChange={(event) => uploadCover(event.target.files?.[0])}
                             />
                         </label>
-                        <span className="text-xs text-muted-foreground">Cover images are stored publicly so course cards can load them.</span>
                     </div>
                 </div>
             </div>
 
             <div className="flex justify-end">
-                <Button type="submit" disabled={submitting}>
+                <Button type="submit" disabled={submitting} className="cursor-none hover:scale-95 rounded-md">
                     {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : submitLabel}
                 </Button>
             </div>
