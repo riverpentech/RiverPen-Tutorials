@@ -136,6 +136,110 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
+## File storage
+
+Uploads never pass through the API (Vercel caps request bodies at ~4.5 MB and
+has an ephemeral filesystem), so the API brokers **direct-to-provider**
+uploads. There are two tiers:
+
+- **Public assets → Cloudinary.** Profile images, course covers and other
+  public images. Everything lives under the `riverpen-tutorials` root folder
+  (`riverpen-tutorials/profile-images`, `riverpen-tutorials/course-covers`,
+  `riverpen-tutorials/public`).
+- **Private materials → Cloudflare R2.** Course PDFs, videos, documents and
+  assignment submissions. The bucket is never public; downloads go through
+  short-lived presigned GET URLs (10 minutes) issued after an authorization
+  check (enrolled learner, course instructor, submission owner, or admin).
+
+Required environment variables (see `.env.example`):
+
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`
+
+All of them are validated at startup; the API refuses to boot without them.
+
+### Public asset flow (Cloudinary signed uploads)
+
+1. `POST /api/v1/files/cloudinary/signature` (authenticated) with
+   `{ "kind": "profile-image" | "course-cover" | "public", "fileName": "..." }`.
+   Returns `{ cloudName, apiKey, signature, params, uploadUrl }`. The client
+   POSTs the file directly to `uploadUrl` (Cloudinary's signed upload API)
+   with those params — the API secret never leaves the server.
+2. `POST /api/v1/files/cloudinary/confirm` with
+   `{ "kind": ..., "publicId": "...", "fileName": "...", "target": "user-avatar" | "course-cover", "targetId": "..." }`.
+   The API verifies the asset exists in our Cloudinary account via the Admin
+   API, checks format and size limits (5 MB avatars, 10 MB covers, jpeg/png/webp),
+   stores an `UploadedFile` record (`provider=CLOUDINARY`, `status=COMPLETE`),
+   and — when `target` is set — writes `secure_url` to `User.avatarUrl` or
+   `Course.thumbnailUrl` and destroys the previously stored asset so nothing
+   is orphaned. Confirm is idempotent per `publicId`.
+3. Reads: `GET /api/v1/files/:fileId` and `GET /api/v1/files/preview/:fileId`
+   answer `302` redirects to the Cloudinary `secure_url`.
+
+### Private material flow (R2 direct uploads)
+
+1. `POST /api/v1/files/uploads/init` (authenticated) with
+   `{ "fileName", "contentType", "sizeBytes", "purpose": "material" | "submission", "courseId"?, "lessonId"? }`.
+   - `purpose: "material"` requires `courseId` and that the caller owns the
+     course (or is an admin); `lessonId` must belong to the course.
+   - `purpose: "submission"` is allowed for any authenticated user.
+   - Files up to 100 MB return `{ fileId, mode: "single", uploadUrl }` — the
+     client `PUT`s the bytes to `uploadUrl` with the declared `Content-Type`
+     (it is bound into the signature).
+   - Larger files return `{ fileId, mode: "multipart", uploadId, partSizeBytes }`;
+     the client fetches per-part URLs from
+     `POST /api/v1/files/uploads/multipart/part`, `PUT`s each part, then calls
+     `POST /api/v1/files/uploads/multipart/complete` (or `/multipart/abort`).
+   The server generates the object key
+   (`private/courses/<courseId>/<lessonId|materials>/<uuid>-<name>` or
+   `private/submissions/<userId>/<uuid>-<name>`); client-supplied paths are
+   never trusted.
+2. `POST /api/v1/files/uploads/complete` (single PUT) verifies via
+   `HeadObject` that the object exists with the declared size and content
+   type, checks magic bytes against the extension, then marks the
+   `UploadedFile` record `COMPLETE`. Mismatches delete the object and the
+   record. Both complete paths are idempotent.
+3. Downloads: `GET /api/v1/files/private/:fileId` runs the existing
+   enrollment/ownership authorization and answers `302` to a 10-minute
+   presigned GET URL with an appropriate `Content-Disposition` (`inline` for
+   PDF/image/audio/video so `<video>` seeking works via HTTP Range, `attachment`
+   otherwise).
+4. `DELETE /api/v1/files/:fileId` (owner or admin) removes the R2 object /
+   Cloudinary asset and marks the record `DELETED`.
+
+### R2 bucket configuration
+
+Keep the bucket private (no public access / `r2.dev` URL). Apply this CORS
+policy so browsers can PUT parts and GET with `Range`:
+
+```json
+[
+  {
+    "AllowedOrigins": [
+      "https://your-frontend-domain.com",
+      "http://localhost:3000"
+    ],
+    "AllowedMethods": ["GET", "PUT", "HEAD"],
+    "AllowedHeaders": ["Content-Type", "Range", "Content-Disposition"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+Add an R2 lifecycle rule to abort incomplete multipart uploads after 7 days
+so abandoned uploads don't accumulate storage cost.
+
+### Breaking changes for the frontend
+
+- `POST /files/upload` and `POST /files/upload-private` (multipart through
+  the API) are **removed** — they cannot work on serverless. Use the flows
+  above instead.
+- `thumbnail_url` / `avatarUrl` now receive a full `https://` Cloudinary URL
+  instead of an `/api/v1/files/<id>` path.
+- Private file references remain the file `id`; `GET /files/private/:id`
+  still works (now a redirect to a presigned URL).
+
 ## Deployment
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.

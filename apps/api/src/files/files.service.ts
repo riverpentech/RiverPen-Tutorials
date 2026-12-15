@@ -2,193 +2,525 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { createReadStream } from 'node:fs';
-import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import type { Readable } from 'node:stream';
 
 import type { AuthenticatedUser } from '../auth/auth.types.js';
 import { DatabaseService } from '../database/db.service.js';
+import {
+  CloudinaryService,
+  type CloudinaryAssetKind,
+} from '../common/cloudinary/cloudinary.service.js';
+import { R2StorageService } from './r2-storage.service.js';
+import {
+  assertDeclaredContentType,
+  assertSizeWithinLimit,
+  extensionForFileName,
+  mimeTypeForExtension,
+  MULTIPART_THRESHOLD_BYTES,
+  sanitizeFileName,
+  verifyMagicBytes,
+} from './file-validation.js';
+import type {
+  CloudinaryConfirmDto,
+  R2InitUploadDto,
+  R2UploadPurpose,
+} from './files.dto.js';
 
-export type UploadedMultipartFile = {
-  originalname: string;
-  mimetype: string;
-  size: number;
-  buffer: Buffer;
-};
+const PROVIDER_CLOUDINARY = 'CLOUDINARY';
+const PROVIDER_R2 = 'R2';
 
-const PUBLIC_MAX_BYTES = 10 * 1024 * 1024;
-const PRIVATE_MAX_BYTES = 25 * 1024 * 1024;
+const STATUS_PENDING = 'PENDING';
+const STATUS_COMPLETE = 'COMPLETE';
+const STATUS_DELETED = 'DELETED';
 
-const ALLOWED_EXTENSIONS = new Set([
-  '.png',
-  '.jpg',
-  '.jpeg',
-  '.webp',
-  '.gif',
-  '.pdf',
-  '.txt',
-  '.md',
-  '.csv',
-  '.doc',
-  '.docx',
-  '.ppt',
-  '.pptx',
-  '.xls',
-  '.xlsx',
-  '.zip',
-  '.mp4',
-  '.webm',
-  '.mp3',
-  '.wav',
-]);
+const VISIBILITY_PUBLIC = 'PUBLIC';
+const VISIBILITY_PRIVATE = 'PRIVATE';
 
-const SIGNATURES: Record<string, (buffer: Buffer) => boolean> = {
-  '.png': (buffer) => buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
-  '.jpg': (buffer) => buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff,
-  '.jpeg': (buffer) => buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff,
-  '.gif': (buffer) => buffer.subarray(0, 3).toString('ascii') === 'GIF',
-  '.webp': (buffer) => buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WEBP',
-  '.pdf': (buffer) => buffer.subarray(0, 5).toString('ascii') === '%PDF-',
-  '.zip': (buffer) =>
-    buffer.length >= 4 &&
-    [0x04034b50, 0x06054b50, 0x08074b50].includes(buffer.readUInt32LE(0)),
-  '.docx': (buffer) => buffer.subarray(0, 2).equals(Buffer.from([0x50, 0x4b])),
-  '.pptx': (buffer) => buffer.subarray(0, 2).equals(Buffer.from([0x50, 0x4b])),
-  '.xlsx': (buffer) => buffer.subarray(0, 2).equals(Buffer.from([0x50, 0x4b])),
-  '.doc': (buffer) => buffer.subarray(0, 4).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0])),
-  '.ppt': (buffer) => buffer.subarray(0, 4).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0])),
-  '.xls': (buffer) => buffer.subarray(0, 4).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0])),
-  '.mp4': (buffer) => buffer.length >= 12 && buffer.subarray(4, 8).toString('ascii') === 'ftyp',
-  '.webm': (buffer) => buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])),
-  '.wav': (buffer) => buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WAVE',
-  '.mp3': (buffer) => buffer.subarray(0, 3).toString('ascii') === 'ID3' || (buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0),
-};
-
-const CONTENT_TYPES: Record<string, string> = {
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif', '.webp': 'image/webp', '.pdf': 'application/pdf',
-  '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8',
-  '.csv': 'text/csv; charset=utf-8', '.doc': 'application/msword',
-  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  '.ppt': 'application/vnd.ms-powerpoint',
-  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  '.xls': 'application/vnd.ms-excel',
-  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  '.zip': 'application/zip', '.mp4': 'video/mp4', '.webm': 'video/webm',
-  '.mp3': 'audio/mpeg', '.wav': 'audio/wav',
-};
-
-function isTextFile(buffer: Buffer): boolean {
-  if (buffer.includes(0)) return false;
-  try {
-    new TextDecoder('utf-8', { fatal: true }).decode(buffer);
-    return true;
-  } catch {
-    return false;
-  }
+export interface ResolvedFile {
+  redirectUrl?: string;
+  stream?: Readable;
+  mimeType: string;
+  fileName: string;
 }
 
 @Injectable()
 export class FilesService {
+  private readonly logger = new Logger(FilesService.name);
   private readonly uploadRoot = path.resolve(process.cwd(), 'uploads');
 
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly cloudinary: CloudinaryService,
+    private readonly r2: R2StorageService,
+  ) {}
 
-  async saveUpload(
+  // ------------------------------------------------------------------
+  // Cloudinary — public assets (signed direct uploads)
+  // ------------------------------------------------------------------
+
+  createCloudinarySignature(kind: CloudinaryAssetKind) {
+    return this.cloudinary.createSignature(kind);
+  }
+
+  async confirmCloudinaryUpload(
     user: AuthenticatedUser,
-    file: UploadedMultipartFile | undefined,
-    visibility: 'PUBLIC' | 'PRIVATE',
+    input: CloudinaryConfirmDto,
   ) {
-    if (!file || !file.buffer || file.size <= 0) {
-      throw new BadRequestException('A non-empty file is required.');
+    const publicId = input.publicId.trim();
+    if (!publicId.startsWith(`${this.cloudinary.folderFor(input.kind)}/`)) {
+      throw new BadRequestException('The uploaded asset folder is not permitted.');
     }
 
-    const maxBytes =
-      visibility === 'PUBLIC' ? PUBLIC_MAX_BYTES : PRIVATE_MAX_BYTES;
-    if (file.size > maxBytes) {
+    const existing = await this.database.orm.public.UploadedFile.where({
+      publicId,
+    }).first();
+    if (existing && existing.status !== STATUS_DELETED) {
+      return this.cloudinaryFileResponse(existing);
+    }
+
+    let verified;
+    try {
+      verified = await this.cloudinary.verifyAsset(input.kind, publicId);
+    } catch (error) {
       throw new BadRequestException(
-        `File exceeds the ${Math.round(maxBytes / (1024 * 1024))} MB limit.`,
+        error instanceof Error ? error.message : 'Cloudinary verification failed.',
       );
     }
 
-    const ext = path.extname(file.originalname || '').toLowerCase();
-    if (!ALLOWED_EXTENSIONS.has(ext)) {
-      throw new BadRequestException(
-        `File type "${ext || 'unknown'}" is not permitted.`,
-      );
-    }
-
-    const validContent = SIGNATURES[ext]?.(file.buffer) ??
-      (['.txt', '.md', '.csv'].includes(ext) && isTextFile(file.buffer));
-    if (!validContent) {
-      throw new BadRequestException('The uploaded file content does not match its file type.');
-    }
-
-    const subDir = visibility === 'PUBLIC' ? 'public' : 'private';
-    const targetDir = path.join(this.uploadRoot, subDir);
-    await mkdir(targetDir, { recursive: true });
-
-    const storageKey = `${subDir}/${randomUUID()}${ext}`;
-    const fullPath = path.resolve(this.uploadRoot, storageKey);
-    if (!fullPath.startsWith(this.uploadRoot + path.sep)) {
-      throw new BadRequestException('Invalid storage path.');
-    }
-
-    await writeFile(fullPath, file.buffer);
+    const fileName =
+      input.fileName?.trim() ||
+      path.basename(publicId).replace(/\.[^.]+$/, '') ||
+      'image';
 
     const record = await this.database.orm.public.UploadedFile.create({
       ownerId: user.id,
-      visibility,
-      originalName: path.basename(file.originalname || `file${ext}`),
-      mimeType: CONTENT_TYPES[ext],
-      sizeBytes: file.size,
-      storageKey,
+      visibility: VISIBILITY_PUBLIC,
+      provider: PROVIDER_CLOUDINARY,
+      kind: input.kind,
+      status: STATUS_COMPLETE,
+      publicId,
+      secureUrl: verified.secureUrl,
+      originalName: sanitizeFileName(fileName),
+      mimeType: `image/${verified.format === 'jpg' ? 'jpeg' : verified.format}`,
+      sizeBytes: verified.bytes,
+      storageKey: `cloudinary/${publicId}`,
     });
 
-    const url =
-      visibility === 'PUBLIC'
-        ? `/api/v1/files/${record.id}`
-        : `/api/v1/files/private/${record.id}`;
+    await this.applyCloudinaryTarget(user, input, record.id, verified.secureUrl);
 
+    return this.cloudinaryFileResponse(record);
+  }
+
+  private async applyCloudinaryTarget(
+    user: AuthenticatedUser,
+    input: CloudinaryConfirmDto,
+    fileId: string,
+    secureUrl: string,
+  ) {
+    if (input.target === 'user-avatar') {
+      const targetId = input.targetId ?? user.id;
+      if (targetId !== user.id && user.role !== 'ADMIN') {
+        throw new ForbiddenException('You cannot update another user avatar.');
+      }
+      await this.database.orm.public.User.where({ id: targetId }).update({
+        avatarUrl: secureUrl,
+      });
+      await this.retirePreviousCloudinaryAssets(user.id, 'profile-image', fileId);
+      return;
+    }
+
+    if (input.target === 'course-cover') {
+      if (!input.targetId) {
+        throw new BadRequestException('targetId is required for course covers.');
+      }
+      const course = await this.database.orm.public.Course.where({
+        id: input.targetId,
+      }).first();
+      if (!course) {
+        throw new NotFoundException('Course not found.');
+      }
+      if (user.role !== 'ADMIN' && course.instructorId !== user.id) {
+        throw new ForbiddenException('You do not own this course.');
+      }
+      await this.database.orm.public.Course.where({ id: course.id }).update({
+        thumbnailUrl: secureUrl,
+      });
+      await this.retirePreviousCloudinaryAssets(
+        course.instructorId,
+        'course-cover',
+        fileId,
+        course.id,
+      );
+      return;
+    }
+  }
+
+  private async retirePreviousCloudinaryAssets(
+    ownerId: string,
+    kind: string,
+    keepFileId: string,
+    courseId?: string,
+  ) {
+    const previous = await this.database.orm.public.UploadedFile.where({
+      ownerId,
+      kind,
+      provider: PROVIDER_CLOUDINARY,
+      status: STATUS_COMPLETE,
+      ...(courseId ? { courseId } : {}),
+    }).all();
+
+    for (const file of previous) {
+      if (file.id === keepFileId || !file.publicId) continue;
+      try {
+        await this.cloudinary.destroyAsset(file.publicId);
+      } catch (error) {
+        this.logger.warn(
+          `Failed to delete replaced Cloudinary asset ${file.publicId}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+      await this.database.orm.public.UploadedFile.where({ id: file.id }).update({
+        status: STATUS_DELETED,
+      });
+    }
+  }
+
+  private cloudinaryFileResponse(record: {
+    id: string;
+    secureUrl: string | null;
+    originalName: string;
+    mimeType: string;
+    sizeBytes: number;
+    visibility: string;
+    provider: string;
+    status: string;
+  }) {
     return {
       id: record.id,
-      url,
+      url: record.secureUrl,
       fileName: record.originalName,
       mimeType: record.mimeType,
       sizeBytes: record.sizeBytes,
       visibility: record.visibility,
+      provider: record.provider,
+      status: record.status,
     };
   }
 
-  async resolvePublicFile(fileId: string) {
-    const record = await this.database.orm.public.UploadedFile.where({
-      id: fileId,
-      visibility: 'PUBLIC',
-    }).first();
-    if (!record) {
-      throw new NotFoundException('File not found.');
+  // ------------------------------------------------------------------
+  // Cloudflare R2 — private course materials (direct uploads)
+  // ------------------------------------------------------------------
+
+  async initR2Upload(
+    user: AuthenticatedUser,
+    input: R2InitUploadDto,
+    forceMultipart = false,
+  ) {
+    const ext = extensionForFileName(input.fileName);
+    assertDeclaredContentType(ext, input.contentType);
+    assertSizeWithinLimit(ext, input.sizeBytes);
+
+    const purpose: R2UploadPurpose = input.purpose ?? 'material';
+    const { courseId, lessonId } = await this.resolveUploadContext(
+      user,
+      purpose,
+      input.courseId,
+      input.lessonId,
+    );
+
+    const key = this.buildObjectKey(user, purpose, courseId, lessonId, ext, input.fileName);
+    const useMultipart =
+      forceMultipart || input.sizeBytes > MULTIPART_THRESHOLD_BYTES;
+
+    const record = await this.database.orm.public.UploadedFile.create({
+      ownerId: user.id,
+      visibility: VISIBILITY_PRIVATE,
+      provider: PROVIDER_R2,
+      kind: purpose,
+      status: STATUS_PENDING,
+      originalName: sanitizeFileName(input.fileName),
+      mimeType: mimeTypeForExtension(ext),
+      sizeBytes: input.sizeBytes,
+      storageKey: key,
+      courseId: courseId ?? null,
+      lessonId: lessonId ?? null,
+    });
+
+    if (useMultipart) {
+      const uploadId = await this.r2.createMultipartUpload(
+        key,
+        mimeTypeForExtension(ext),
+      );
+      await this.database.orm.public.UploadedFile.where({ id: record.id }).update({
+        uploadId,
+      });
+      return {
+        fileId: record.id,
+        mode: 'multipart' as const,
+        uploadId,
+        partSizeBytes: 16 * 1024 * 1024,
+        expiresInSeconds: 15 * 60,
+      };
     }
 
-    return this.prepareStream(record);
+    const uploadUrl = await this.r2.createUploadUrl(key, mimeTypeForExtension(ext));
+    return {
+      fileId: record.id,
+      mode: 'single' as const,
+      uploadUrl,
+      expiresInSeconds: 15 * 60,
+    };
+  }
+
+  private async resolveUploadContext(
+    user: AuthenticatedUser,
+    purpose: R2UploadPurpose,
+    courseId?: string,
+    lessonId?: string,
+  ): Promise<{ courseId?: string; lessonId?: string }> {
+    if (purpose === 'submission') {
+      if (courseId) {
+        const course = await this.database.orm.public.Course.where({
+          id: courseId,
+        }).first();
+        if (!course) {
+          throw new NotFoundException('Course not found.');
+        }
+      }
+      return { courseId, lessonId };
+    }
+
+    if (!courseId) {
+      throw new BadRequestException('courseId is required for course materials.');
+    }
+
+    const course = await this.database.orm.public.Course.where({
+      id: courseId,
+    }).first();
+    if (!course) {
+      throw new NotFoundException('Course not found.');
+    }
+    if (user.role !== 'ADMIN' && course.instructorId !== user.id) {
+      throw new ForbiddenException('Only the course instructor can upload materials.');
+    }
+
+    if (lessonId) {
+      const lesson = await this.database.orm.public.Lesson.where({
+        id: lessonId,
+        courseId,
+      }).first();
+      if (!lesson) {
+        throw new NotFoundException('Lesson not found in this course.');
+      }
+    }
+
+    return { courseId, lessonId };
+  }
+
+  private buildObjectKey(
+    user: AuthenticatedUser,
+    purpose: R2UploadPurpose,
+    courseId: string | undefined,
+    lessonId: string | undefined,
+    ext: string,
+    fileName: string,
+  ): string {
+    const safeName = sanitizeFileName(fileName);
+    const unique = `${randomUUID()}-${safeName}`;
+
+    if (purpose === 'submission') {
+      return `private/submissions/${user.id}/${unique}`;
+    }
+
+    const scope = lessonId ?? 'materials';
+    return `private/courses/${courseId}/${scope}/${unique}`;
+  }
+
+  async createPartUploadUrl(
+    user: AuthenticatedUser,
+    fileId: string,
+    partNumber: number,
+  ) {
+    const record = await this.getOwnedPendingUpload(user, fileId);
+    if (!record.uploadId) {
+      throw new BadRequestException('This upload is not a multipart upload.');
+    }
+    const url = await this.r2.createPartUploadUrl(
+      record.storageKey,
+      record.uploadId,
+      partNumber,
+    );
+    return { url, expiresInSeconds: 15 * 60 };
+  }
+
+  async completeMultipartUpload(
+    user: AuthenticatedUser,
+    fileId: string,
+    uploadId: string,
+    parts: { partNumber: number; etag: string }[],
+  ) {
+    const record = await this.getOwnedPendingUpload(user, fileId);
+    if (record.uploadId !== uploadId) {
+      throw new BadRequestException('Multipart upload id does not match.');
+    }
+    if (!Array.isArray(parts) || parts.length === 0) {
+      throw new BadRequestException('At least one uploaded part is required.');
+    }
+
+    await this.r2.completeMultipartUpload(
+      record.storageKey,
+      uploadId,
+      parts.map((part) => ({
+        ETag: part.etag,
+        PartNumber: part.partNumber,
+      })),
+    );
+
+    return this.finalizeR2Upload(record);
+  }
+
+  async abortMultipartUpload(
+    user: AuthenticatedUser,
+    fileId: string,
+    uploadId: string,
+  ) {
+    const record = await this.getOwnedPendingUpload(user, fileId);
+    if (record.uploadId === uploadId) {
+      await this.r2.abortMultipartUpload(record.storageKey, uploadId).catch(
+        () => undefined,
+      );
+    }
+    await this.database.orm.public.UploadedFile.where({ id: record.id }).update({
+      status: STATUS_DELETED,
+    });
+    return { success: true };
+  }
+
+  async completeR2Upload(user: AuthenticatedUser, fileId: string) {
+    const record = await this.getOwnedPendingUpload(user, fileId);
+    if (record.uploadId) {
+      throw new BadRequestException(
+        'This is a multipart upload; complete it via the multipart endpoint.',
+      );
+    }
+    return this.finalizeR2Upload(record);
+  }
+
+  private async finalizeR2Upload(record: {
+    id: string;
+    storageKey: string;
+    originalName: string;
+    mimeType: string;
+    sizeBytes: number;
+  }) {
+    const head = await this.r2.headObject(record.storageKey);
+    if (!head) {
+      throw new BadRequestException(
+        'The file has not been uploaded to storage yet.',
+      );
+    }
+
+    const actualSize = head.ContentLength ?? 0;
+    const actualType = (head.ContentType ?? '').split(';')[0].trim().toLowerCase();
+    const declaredType = record.mimeType.split(';')[0].trim().toLowerCase();
+
+    if (actualSize !== record.sizeBytes || actualType !== declaredType) {
+      await this.r2.deleteObject(record.storageKey).catch(() => undefined);
+      await this.database.orm.public.UploadedFile.where({ id: record.id }).update({
+        status: STATUS_DELETED,
+      });
+      throw new BadRequestException(
+        'The uploaded object does not match the declared file size or content type.',
+      );
+    }
+
+    const ext = extensionForFileName(record.originalName);
+    const headBytes = await this.r2.readFirstBytes(record.storageKey, 32);
+    if (headBytes && !verifyMagicBytes(headBytes, ext)) {
+      await this.r2.deleteObject(record.storageKey).catch(() => undefined);
+      await this.database.orm.public.UploadedFile.where({ id: record.id }).update({
+        status: STATUS_DELETED,
+      });
+      throw new BadRequestException(
+        'The uploaded file content does not match its file type.',
+      );
+    }
+
+    await this.database.orm.public.UploadedFile.where({
+      id: record.id,
+    }).update({
+      status: STATUS_COMPLETE,
+      sizeBytes: actualSize,
+      uploadId: null,
+    });
+
+    const fresh = await this.database.orm.public.UploadedFile.where({
+      id: record.id,
+    }).first();
+
+    return {
+      id: record.id,
+      url: `/api/v1/files/private/${record.id}`,
+      fileName: record.originalName,
+      mimeType: record.mimeType,
+      sizeBytes: fresh?.sizeBytes ?? actualSize,
+      visibility: 'PRIVATE',
+      provider: PROVIDER_R2,
+      status: STATUS_COMPLETE,
+    };
+  }
+
+  private async getOwnedPendingUpload(user: AuthenticatedUser, fileId: string) {
+    const record = await this.database.orm.public.UploadedFile.where({
+      id: fileId,
+    }).first();
+    if (!record || record.provider !== PROVIDER_R2) {
+      throw new NotFoundException('Upload not found.');
+    }
+    if (record.status === STATUS_DELETED) {
+      throw new BadRequestException('This upload was aborted.');
+    }
+    if (record.ownerId !== user.id && user.role !== 'ADMIN') {
+      throw new ForbiddenException('You do not own this upload.');
+    }
+    return record;
+  }
+
+  // ------------------------------------------------------------------
+  // Reads
+  // ------------------------------------------------------------------
+
+  async resolvePublicFile(fileId: string) {
+    const record = await this.getFileOrThrow(fileId, VISIBILITY_PUBLIC);
+    return this.resolveRecord(record);
   }
 
   async resolvePreviewFile(fileId: string) {
-    const record = await this.database.orm.public.UploadedFile.where({ id: fileId }).first();
-    if (!record) throw new NotFoundException('File not found.');
-    if (record.visibility !== 'PUBLIC') {
+    const record = await this.database.orm.public.UploadedFile.where({
+      id: fileId,
+    }).first();
+    if (!record || record.status === STATUS_DELETED) {
+      throw new NotFoundException('File not found.');
+    }
+    if (record.visibility !== VISIBILITY_PUBLIC) {
       const privateUrl = `/api/v1/files/private/${record.id}`;
-      const lessons = await Promise.all([
-        this.database.orm.public.Lesson.select('courseId')
-          .where({ mediaUrl: record.id, isFreePreview: true })
-          .all(),
-        this.database.orm.public.Lesson.select('courseId')
-          .where({ mediaUrl: privateUrl, isFreePreview: true })
-          .all(),
-      ]);
-      const courseIds = new Set(lessons.flat().map((lesson) => lesson.courseId));
+      const fileReferences = [record.id, privateUrl];
+      const lessonGroups = await Promise.all(
+        fileReferences.map((mediaUrl) =>
+          this.database.orm.public.Lesson.select('courseId')
+            .where({ mediaUrl, isFreePreview: true })
+            .all(),
+        ),
+      );
+      const courseIds = new Set(
+        lessonGroups.flat().map((lesson) => lesson.courseId),
+      );
       const publishedCourses = await Promise.all(
         [...courseIds].map((courseId) =>
           this.database.orm.public.Course.select('id')
@@ -200,23 +532,137 @@ export class FilesService {
         throw new NotFoundException('File not found.');
       }
     }
-    return this.prepareStream(record);
+    return this.resolveRecord(record);
   }
 
   async resolvePrivateFile(user: AuthenticatedUser, fileId: string) {
-    const record = await this.database.orm.public.UploadedFile.where({
-      id: fileId,
-    }).first();
-    if (!record) {
-      throw new NotFoundException('File not found.');
-    }
+    const record = await this.getFileOrThrow(fileId);
 
-    if (record.visibility !== 'PUBLIC' && !(await this.canReadPrivateFile(user, record))) {
+    if (record.visibility !== VISIBILITY_PUBLIC && !(await this.canReadPrivateFile(user, record))) {
       throw new ForbiddenException('You do not have access to this file.');
     }
 
-    return this.prepareStream(record);
+    return this.resolveRecord(record);
   }
+
+  private async getFileOrThrow(fileId: string, visibility?: string) {
+    const record = await this.database.orm.public.UploadedFile.where({
+      id: fileId,
+      ...(visibility ? { visibility } : {}),
+    }).first();
+    if (!record || record.status === STATUS_DELETED) {
+      throw new NotFoundException('File not found.');
+    }
+    return record;
+  }
+
+  private async resolveRecord(record: {
+    id: string;
+    provider: string;
+    status: string;
+    storageKey: string;
+    publicId: string | null;
+    secureUrl: string | null;
+    originalName: string;
+    mimeType: string;
+    visibility: string;
+  }): Promise<ResolvedFile> {
+    if (record.provider === PROVIDER_CLOUDINARY && record.secureUrl) {
+      return {
+        redirectUrl: record.secureUrl,
+        mimeType: record.mimeType,
+        fileName: record.originalName,
+      };
+    }
+
+    if (record.provider === PROVIDER_R2) {
+      const inline =
+        record.mimeType.startsWith('image/') ||
+        record.mimeType.startsWith('audio/') ||
+        record.mimeType.startsWith('video/') ||
+        record.mimeType === 'application/pdf';
+      const redirectUrl = await this.r2.createDownloadUrl(record.storageKey, {
+        fileName: record.originalName,
+        mimeType: record.mimeType.split(';')[0],
+        inline,
+      });
+      return {
+        redirectUrl,
+        mimeType: record.mimeType,
+        fileName: record.originalName,
+      };
+    }
+
+    return this.prepareLegacyStream(record);
+  }
+
+  private async prepareLegacyStream(record: {
+    originalName: string;
+    mimeType: string;
+    storageKey: string;
+  }): Promise<ResolvedFile> {
+    const fullPath = path.resolve(this.uploadRoot, record.storageKey);
+    if (!fullPath.startsWith(this.uploadRoot + path.sep)) {
+      throw new NotFoundException('File not found.');
+    }
+
+    try {
+      await stat(fullPath);
+    } catch {
+      throw new NotFoundException('File contents are unavailable.');
+    }
+
+    return {
+      stream: createReadStream(fullPath),
+      mimeType: record.mimeType,
+      fileName: record.originalName,
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // Deletes
+  // ------------------------------------------------------------------
+
+  async deleteFile(user: AuthenticatedUser, fileId: string) {
+    const record = await this.database.orm.public.UploadedFile.where({
+      id: fileId,
+    }).first();
+    if (!record || record.status === STATUS_DELETED) {
+      throw new NotFoundException('File not found.');
+    }
+    if (record.ownerId !== user.id && user.role !== 'ADMIN') {
+      throw new ForbiddenException('You do not own this file.');
+    }
+
+    if (record.provider === PROVIDER_R2) {
+      await this.r2.deleteObject(record.storageKey).catch((error) => {
+        this.logger.warn(
+          `Failed to delete R2 object for file ${record.id}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
+    } else if (record.provider === PROVIDER_CLOUDINARY && record.publicId) {
+      await this.cloudinary.destroyAsset(record.publicId).catch((error) => {
+        this.logger.warn(
+          `Failed to delete Cloudinary asset for file ${record.id}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
+    } else {
+      const fullPath = path.resolve(this.uploadRoot, record.storageKey);
+      if (fullPath.startsWith(this.uploadRoot + path.sep)) {
+        await unlink(fullPath).catch(() => undefined);
+      }
+    }
+
+    await this.database.orm.public.UploadedFile.where({ id: record.id }).update({
+      status: STATUS_DELETED,
+    });
+
+    return { success: true };
+  }
+
+  // ------------------------------------------------------------------
+  // Authorization (unchanged semantics from the local-disk implementation)
+  // ------------------------------------------------------------------
 
   private async canReadPrivateFile(
     user: AuthenticatedUser,
@@ -293,28 +739,5 @@ export class FilesService {
     }
 
     return accessibleCourses.size > 0;
-  }
-
-  private async prepareStream(record: {
-    originalName: string;
-    mimeType: string;
-    storageKey: string;
-  }) {
-    const fullPath = path.resolve(this.uploadRoot, record.storageKey);
-    if (!fullPath.startsWith(this.uploadRoot + path.sep)) {
-      throw new NotFoundException('File not found.');
-    }
-
-    try {
-      await stat(fullPath);
-    } catch {
-      throw new NotFoundException('File contents are unavailable.');
-    }
-
-    return {
-      stream: createReadStream(fullPath),
-      mimeType: record.mimeType,
-      fileName: record.originalName,
-    };
   }
 }

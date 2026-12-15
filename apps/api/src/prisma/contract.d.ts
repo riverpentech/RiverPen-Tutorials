@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'f2c20bc7d69abb4de128fe659f3b724b8f7e2b68a3593ff94728ad5271adbec0'>;
+  StorageHashBase<'e0a6858080eb37d782440eab2dac656fd820014108ef9c3a3ecf72cc642d5b94'>;
 export type ExecutionHash =
   ExecutionHashBase<'1daf438f05107a262028eb7350f79a8f20a9dea09b2cf32bbf31b03002c00bdf'>;
 export type ProfileHash =
@@ -647,6 +647,7 @@ export namespace Models {
     payments: public_Payment[];
     reviews: public_CourseReview[];
     sections: public_CourseSection[];
+    uploadedFiles: public_UploadedFile[];
     readonly [RelationKeys]?:
       | 'assessments'
       | 'assignments'
@@ -657,7 +658,8 @@ export namespace Models {
       | 'lessons'
       | 'payments'
       | 'reviews'
-      | 'sections';
+      | 'sections'
+      | 'uploadedFiles';
   };
   export type public_CourseCategory = {
     createdAt: FieldOutputTypes['public']['CourseCategory']['createdAt'];
@@ -787,7 +789,8 @@ export namespace Models {
     progress: public_LessonProgress[];
     resources: public_LearningResource[];
     section: public_CourseSection;
-    readonly [RelationKeys]?: 'course' | 'progress' | 'resources' | 'section';
+    uploadedFiles: public_UploadedFile[];
+    readonly [RelationKeys]?: 'course' | 'progress' | 'resources' | 'section' | 'uploadedFiles';
   };
   export type public_LessonProgress = {
     completed: FieldOutputTypes['public']['LessonProgress']['completed'];
@@ -909,16 +912,26 @@ export namespace Models {
     readonly [RelationKeys]?: never;
   };
   export type public_UploadedFile = {
+    courseId: FieldOutputTypes['public']['UploadedFile']['courseId'];
     createdAt: FieldOutputTypes['public']['UploadedFile']['createdAt'];
     id: FieldOutputTypes['public']['UploadedFile']['id'];
+    kind: FieldOutputTypes['public']['UploadedFile']['kind'];
+    lessonId: FieldOutputTypes['public']['UploadedFile']['lessonId'];
     mimeType: FieldOutputTypes['public']['UploadedFile']['mimeType'];
     originalName: FieldOutputTypes['public']['UploadedFile']['originalName'];
     ownerId: FieldOutputTypes['public']['UploadedFile']['ownerId'];
+    provider: FieldOutputTypes['public']['UploadedFile']['provider'];
+    publicId: FieldOutputTypes['public']['UploadedFile']['publicId'];
+    secureUrl: FieldOutputTypes['public']['UploadedFile']['secureUrl'];
     sizeBytes: FieldOutputTypes['public']['UploadedFile']['sizeBytes'];
+    status: FieldOutputTypes['public']['UploadedFile']['status'];
     storageKey: FieldOutputTypes['public']['UploadedFile']['storageKey'];
+    uploadId: FieldOutputTypes['public']['UploadedFile']['uploadId'];
     visibility: FieldOutputTypes['public']['UploadedFile']['visibility'];
+    course: public_Course | null;
+    lesson: public_Lesson | null;
     owner: public_User;
-    readonly [RelationKeys]?: 'owner';
+    readonly [RelationKeys]?: 'course' | 'lesson' | 'owner';
   };
   export type public_User = {
     accountStatus: FieldOutputTypes['public']['User']['accountStatus'];
@@ -4168,6 +4181,12 @@ type ContractBase = Omit<
             };
             readonly UploadedFile: {
               columns: {
+                readonly courseId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -4180,6 +4199,18 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly kind: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly lessonId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly mimeType: {
@@ -4200,16 +4231,54 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly provider: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'LOCAL'>;
+                  };
+                  readonly many: false;
+                };
+                readonly publicId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly secureUrl: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly sizeBytes: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'PENDING'>;
+                  };
+                  readonly many: false;
+                };
                 readonly storageKey: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly uploadId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly visibility: {
@@ -4224,8 +4293,23 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['storageKey'] }];
+              uniques: readonly [
+                { readonly columns: readonly ['publicId'] },
+                { readonly columns: readonly ['storageKey'] },
+              ];
               indexes: readonly [
+                {
+                  readonly name: 'UploadedFile_courseId_idx_12f72d2a';
+                  readonly prefix: 'UploadedFile_courseId_idx';
+                  readonly columns: readonly ['courseId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'UploadedFile_lessonId_idx_e358970d';
+                  readonly prefix: 'UploadedFile_lessonId_idx';
+                  readonly columns: readonly ['lessonId'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 'UploadedFile_ownerId_createdAt_idx_ffd2310a';
                   readonly prefix: 'UploadedFile_ownerId_createdAt_idx';
@@ -4240,6 +4324,30 @@ type ContractBase = Omit<
                 },
               ];
               foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UploadedFile';
+                    readonly columns: readonly ['courseId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Course';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'UploadedFile';
+                    readonly columns: readonly ['lessonId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Lesson';
+                    readonly columns: readonly ['id'];
+                  };
+                },
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -5550,6 +5658,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['courseId'];
                 };
               };
+              readonly uploadedFiles: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UploadedFile';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['courseId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'Course';
@@ -6365,6 +6484,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly uploadedFiles: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UploadedFile';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['lessonId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'Lesson';
@@ -7099,6 +7229,10 @@ type ContractBase = Omit<
           };
           readonly UploadedFile: {
             readonly fields: {
+              readonly courseId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -7109,6 +7243,14 @@ type ContractBase = Omit<
               };
               readonly id: {
                 readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly kind: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly lessonId: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly mimeType: {
@@ -7123,12 +7265,32 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly provider: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly publicId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly secureUrl: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly sizeBytes: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly storageKey: {
                 readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly uploadId: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly visibility: {
@@ -7137,6 +7299,30 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly course: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Course';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['courseId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly lesson: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Lesson';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['lessonId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly owner: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
                 readonly cardinality: 'N:1';
@@ -7151,13 +7337,21 @@ type ContractBase = Omit<
               readonly table: 'UploadedFile';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly courseId: { readonly column: 'courseId' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
+                readonly kind: { readonly column: 'kind' };
+                readonly lessonId: { readonly column: 'lessonId' };
                 readonly mimeType: { readonly column: 'mimeType' };
                 readonly originalName: { readonly column: 'originalName' };
                 readonly ownerId: { readonly column: 'ownerId' };
+                readonly provider: { readonly column: 'provider' };
+                readonly publicId: { readonly column: 'publicId' };
+                readonly secureUrl: { readonly column: 'secureUrl' };
                 readonly sizeBytes: { readonly column: 'sizeBytes' };
+                readonly status: { readonly column: 'status' };
                 readonly storageKey: { readonly column: 'storageKey' };
+                readonly uploadId: { readonly column: 'uploadId' };
                 readonly visibility: { readonly column: 'visibility' };
               };
             };
