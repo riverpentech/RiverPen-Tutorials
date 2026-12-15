@@ -20,6 +20,10 @@ const config: Config = {
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
     ...pathsToModuleNameMapper(paths, { prefix: '<rootDir>/' }),
+    // tsconfig paths point at redirect.d.ts for types; jest needs the
+    // runtime implementation instead.
+    '^@riverpen/contracts/redirect$':
+      '<rootDir>/../../packages/contracts/src/redirect.js',
   },
   collectCoverageFrom: [
     'src/**/*.(t|j)s',
