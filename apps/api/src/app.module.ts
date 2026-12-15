@@ -17,6 +17,7 @@ import { InstructorsModule } from './instructors/instructors.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { CookieOriginGuard } from './common/guards/cookie-origin.guard.js';
 import { RateLimitModule } from './common/rate-limit/rate-limit.module.js';
+import { CloudinaryModule } from './common/cloudinary/cloudinary.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -36,6 +37,7 @@ import { RateLimitModule } from './common/rate-limit/rate-limit.module.js';
     InstructorsModule,
     AdminModule,
     RateLimitModule,
+    CloudinaryModule,
   ],
   controllers: [AppController],
   providers: [

@@ -195,6 +195,7 @@ model Course {
   payments          Payment[]
   reviews           CourseReview[]
   discussionPosts   DiscussionPost[]
+  uploadedFiles     UploadedFile[]
 
   @@index([instructorId, status])
   @@index([status, createdAt])
@@ -234,6 +235,7 @@ model Lesson {
   section         CourseSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   progress        LessonProgress[]
   resources       LearningResource[]
+  uploadedFiles   UploadedFile[]
 
   @@index([courseId, position])
   @@index([sectionId, position])
@@ -555,14 +557,26 @@ model UploadedFile {
   id           String   @id @onCreate(cuid(2))
   ownerId      String
   visibility   String   @default("PRIVATE")
+  provider     String   @default("LOCAL")
+  kind         String?
+  status       String   @default("PENDING")
+  publicId     String?  @unique
+  secureUrl    String?
+  uploadId     String?
   originalName String
   mimeType     String
   sizeBytes    Int
   storageKey   String   @unique
+  courseId     String?
+  lessonId     String?
   createdAt    DateTime @default(now())
   owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  course       Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  lesson       Lesson?  @relation(fields: [lessonId], references: [id], onDelete: SetNull)
 
   @@index([ownerId, createdAt])
+  @@index([courseId])
+  @@index([lessonId])
 }
 
 model Notification {

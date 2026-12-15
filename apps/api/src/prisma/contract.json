@@ -1907,6 +1907,21 @@
                   "model": "CourseSection",
                   "namespace": "public"
                 }
+              },
+              "uploadedFiles": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "courseId"
+                  ]
+                },
+                "to": {
+                  "model": "UploadedFile",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -3276,6 +3291,21 @@
                   "model": "CourseSection",
                   "namespace": "public"
                 }
+              },
+              "uploadedFiles": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "lessonId"
+                  ]
+                },
+                "to": {
+                  "model": "UploadedFile",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -4498,6 +4528,13 @@
           },
           "UploadedFile": {
             "fields": {
+              "courseId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -4510,6 +4547,20 @@
               },
               "id": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "kind": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lessonId": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -4536,6 +4587,27 @@
                   "kind": "scalar"
                 }
               },
+              "provider": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "publicId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "secureUrl": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "sizeBytes": {
                 "nullable": false,
                 "type": {
@@ -4543,8 +4615,22 @@
                   "kind": "scalar"
                 }
               },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "storageKey": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "uploadId": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -4559,6 +4645,38 @@
               }
             },
             "relations": {
+              "course": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "courseId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Course",
+                  "namespace": "public"
+                }
+              },
+              "lesson": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "lessonId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Lesson",
+                  "namespace": "public"
+                }
+              },
               "owner": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -4578,11 +4696,20 @@
             },
             "storage": {
               "fields": {
+                "courseId": {
+                  "column": "courseId"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
                 "id": {
                   "column": "id"
+                },
+                "kind": {
+                  "column": "kind"
+                },
+                "lessonId": {
+                  "column": "lessonId"
                 },
                 "mimeType": {
                   "column": "mimeType"
@@ -4593,11 +4720,26 @@
                 "ownerId": {
                   "column": "ownerId"
                 },
+                "provider": {
+                  "column": "provider"
+                },
+                "publicId": {
+                  "column": "publicId"
+                },
+                "secureUrl": {
+                  "column": "secureUrl"
+                },
                 "sizeBytes": {
                   "column": "sizeBytes"
                 },
+                "status": {
+                  "column": "status"
+                },
                 "storageKey": {
                   "column": "storageKey"
+                },
+                "uploadId": {
+                  "column": "uploadId"
                 },
                 "visibility": {
                   "column": "visibility"
@@ -8995,6 +9137,11 @@
             },
             "UploadedFile": {
               "columns": {
+                "courseId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -9012,6 +9159,16 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "kind": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "lessonId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "mimeType": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -9027,15 +9184,48 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "provider": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "LOCAL"
+                  },
+                  "nullable": false
+                },
+                "publicId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "secureUrl": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "sizeBytes": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PENDING"
+                  },
                   "nullable": false
                 },
                 "storageKey": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "uploadId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "visibility": {
                   "codecId": "pg/text@1",
@@ -9048,6 +9238,46 @@
                 }
               },
               "foreignKeys": [
+                {
+                  "index": {
+                    "name": "UploadedFile_courseId_idx_12f72d2a"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "courseId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UploadedFile"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Course"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "UploadedFile_lessonId_idx_e358970d"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "lessonId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UploadedFile"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Lesson"
+                  }
+                },
                 {
                   "index": {
                     "name": "UploadedFile_ownerId_idx_e2d0c1ef"
@@ -9072,6 +9302,22 @@
               "indexes": [
                 {
                   "columns": [
+                    "courseId"
+                  ],
+                  "name": "UploadedFile_courseId_idx_12f72d2a",
+                  "prefix": "UploadedFile_courseId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "lessonId"
+                  ],
+                  "name": "UploadedFile_lessonId_idx_e358970d",
+                  "prefix": "UploadedFile_lessonId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "ownerId",
                     "createdAt"
                   ],
@@ -9094,6 +9340,11 @@
                 ]
               },
               "uniques": [
+                {
+                  "columns": [
+                    "publicId"
+                  ]
+                },
                 {
                   "columns": [
                     "storageKey"
@@ -9466,7 +9717,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f2c20bc7d69abb4de128fe659f3b724b8f7e2b68a3593ff94728ad5271adbec0"
+    "storageHash": "e0a6858080eb37d782440eab2dac656fd820014108ef9c3a3ecf72cc642d5b94"
   },
   "execution": {
     "executionHash": "1daf438f05107a262028eb7350f79a8f20a9dea09b2cf32bbf31b03002c00bdf",
