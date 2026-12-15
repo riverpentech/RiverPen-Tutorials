@@ -5,7 +5,6 @@ import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './database/db.module.js';
 import { HealthModule } from './health/health.module.js';
 import { AuthModule } from './auth/auth.module.js';
-import { ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { LearningModule } from './learning/learning.module.js';
 import { PaymentModule } from './payments/payment.module.js';
@@ -17,6 +16,7 @@ import { EngagementModule } from './engagement/engagement.module.js';
 import { InstructorsModule } from './instructors/instructors.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { CookieOriginGuard } from './common/guards/cookie-origin.guard.js';
+import { RateLimitModule } from './common/rate-limit/rate-limit.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -35,23 +35,7 @@ import { CookieOriginGuard } from './common/guards/cookie-origin.guard.js';
     EngagementModule,
     InstructorsModule,
     AdminModule,
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60_000,
-        limit: 100,
-        getTracker: async (request) => {
-          const forwardedFor = request.headers?.['x-forwarded-for'];
-          if (typeof forwardedFor === 'string') {
-            const clientIp = forwardedFor.split(',')[0]?.trim();
-            if (clientIp) {
-              return clientIp;
-            }
-          }
-
-          return String(request.ip ?? 'unknown');
-        },
-      },
-    ]),
+    RateLimitModule,
   ],
   controllers: [AppController],
   providers: [

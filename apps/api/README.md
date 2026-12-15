@@ -49,12 +49,26 @@ Configure the API values in `.env` using `.env.example` as a reference:
   authorized redirect URI in Google Cloud Console. The client secret is used
   only by the NestJS API.
 - `DATABASE_URL` and `DIRECT_URL`: Prisma 8 database connections.
+- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`: Upstash Redis
+  REST credentials used for distributed rate limiting. Both are required; the
+  API fails at startup without them. Create a database at
+  https://console.upstash.com and copy the REST URL and token.
 
 Generate each JWT secret independently with
 `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`.
-The throttler uses the first `X-Forwarded-For` address when present; configure
-the trusted ingress to overwrite client-supplied forwarding headers. Its default
-storage is in-memory, so multi-instance deployments need shared throttler storage.
+
+Rate limiting is handled by `RateLimitModule`
+(`src/common/rate-limit/`), a global guard backed by Upstash Redis sliding
+windows. Requests are identified by the verified access-token subject when a
+valid session cookie is present, otherwise by the first `X-Forwarded-For`
+address (falling back to `X-Real-IP` then `req.ip`); configure the trusted
+ingress to overwrite client-supplied forwarding headers. The default limit is
+100 requests per minute per identifier, with stricter per-route limits on auth
+endpoints via the `@RateLimit({ limit, window })` decorator and
+`@SkipRateLimit()` to exempt a route. Counters are shared across instances and
+keyed with an `rl:<NODE_ENV>:` prefix so preview and production deployments do
+not share state. If Upstash is unreachable the guard logs a warning and allows
+the request (fail open) with a 2s timeout.
 
 Configure `API_BASE_URL` in the web app with the API origin, optionally including
 `/api/v1`. Do not put database or Resend credentials in the web app environment.

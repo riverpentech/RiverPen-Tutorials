@@ -9,8 +9,8 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
+import { RateLimit } from '../common/rate-limit/rate-limit.decorators.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
@@ -36,8 +36,8 @@ export class PaymentController {
 
   @Post('courses/:courseId/initiate')
   @HttpCode(HttpStatus.ACCEPTED)
-  @UseGuards(ThrottlerGuard, JwtAuthGuard, RolesGuard)
-  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @RateLimit({ limit: 3, window: '60 s' })
   @Roles('STUDENT')
   initiateCoursePayment(
     @CurrentUser() user: AuthenticatedUser,
@@ -49,8 +49,8 @@ export class PaymentController {
 
   @Post('enrolments/:enrolmentId/mpesa/stk-push')
   @HttpCode(HttpStatus.ACCEPTED)
-  @UseGuards(ThrottlerGuard, JwtAuthGuard, RolesGuard)
-  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @RateLimit({ limit: 3, window: '60 s' })
   @Roles('STUDENT')
   startStkPush(
     @CurrentUser() user: AuthenticatedUser,
@@ -124,8 +124,7 @@ export class PaymentController {
 
   @Post('mpesa/callback')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @RateLimit({ limit: 60, window: '60 s' })
   callback(
     @Query('token') token: string | undefined,
     @Body() payload: unknown,

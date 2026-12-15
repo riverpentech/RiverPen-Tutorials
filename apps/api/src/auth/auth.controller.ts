@@ -12,8 +12,9 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
+
+import { RateLimit } from '../common/rate-limit/rate-limit.decorators.js';
 
 import {
   ACCESS_COOKIE,
@@ -45,8 +46,7 @@ export class AuthController {
 
   @Get('google')
   @Header('Cache-Control', 'no-store')
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 8, ttl: 60_000 } })
+  @RateLimit({ limit: 8, window: '60 s' })
   startGoogle(
     @Query() input: GoogleAuthStartDto,
     @Res() response: Response,
@@ -62,8 +62,7 @@ export class AuthController {
   @Post('google/callback')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 8, ttl: 60_000 } })
+  @RateLimit({ limit: 8, window: '60 s' })
   async completeGoogle(
     @Body() input: GoogleAuthCallbackDto,
     @Req() request: Request,
@@ -88,8 +87,7 @@ export class AuthController {
   @Post('register')
   @HttpCode(HttpStatus.ACCEPTED)
   @Header('Cache-Control', 'no-store')
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @RateLimit({ limit: 5, window: '60 s' })
   register(@Body() input: RegisterDto) {
     return this.auth.register(input);
   }
@@ -97,8 +95,7 @@ export class AuthController {
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 8, ttl: 60_000 } })
+  @RateLimit({ limit: 8, window: '60 s' })
   async verifyEmail(
     @Body() input: TokenDto,
     @Res({ passthrough: true }) response: Response,
@@ -111,8 +108,7 @@ export class AuthController {
   @Post('resend-verification')
   @HttpCode(HttpStatus.ACCEPTED)
   @Header('Cache-Control', 'no-store')
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @RateLimit({ limit: 3, window: '60 s' })
   resendVerification(@Body() input: EmailDto) {
     return this.auth.resendVerification(input.email);
   }
@@ -120,8 +116,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  @RateLimit({ limit: 6, window: '60 s' })
   async login(
     @Body() input: LoginDto,
     @Res({ passthrough: true }) response: Response,
@@ -134,8 +129,7 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @RateLimit({ limit: 20, window: '60 s' })
   async refresh(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
@@ -158,7 +152,6 @@ export class AuthController {
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
-  @UseGuards(ThrottlerGuard)
   async logout(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
@@ -174,8 +167,7 @@ export class AuthController {
   @Post('forgot-password')
   @HttpCode(HttpStatus.ACCEPTED)
   @Header('Cache-Control', 'no-store')
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @RateLimit({ limit: 3, window: '60 s' })
   forgotPassword(@Body() input: EmailDto) {
     return this.auth.forgotPassword(input.email);
   }
@@ -183,8 +175,7 @@ export class AuthController {
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @RateLimit({ limit: 5, window: '60 s' })
   resetPassword(@Body() input: ResetPasswordDto) {
     return this.auth.resetPassword(input.token, input.password);
   }
