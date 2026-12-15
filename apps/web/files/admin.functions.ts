@@ -7,23 +7,53 @@ const unwrap = (input: unknown) =>
     : input;
 
 export function getAdminOverview() { return apiGet("admin/overview"); }
+export function toAppUser(user: ApiRow): ApiRow {
+  return {
+    ...user,
+    full_name: user.fullName,
+    created_date: user.createdAt,
+    account_status: String(user.accountStatus).toLowerCase(),
+    role: String(user.role ?? "").toLowerCase(),
+    is_instructor: user.role === "INSTRUCTOR",
+  };
+}
 export function listAppUsers(input: unknown = {}) {
   const data = unwrap(input) as Record<string, string | undefined>;
-  return apiGet<ApiRow[]>("admin/users", data).then((users) =>
-    mapApiRows(users, (user) => ({
-      ...user,
-      full_name: user.fullName,
-      created_date: user.createdAt,
-      account_status: String(user.accountStatus).toLowerCase(),
-      role: user.role === "STUDENT" ? "user" : String(user.role).toLowerCase(),
-      is_instructor: user.role === "INSTRUCTOR",
+  return apiGet<ApiRow[]>("admin/users", data).then((users) => mapApiRows(users, toAppUser));
+}
+export type UserSuggestion = {
+  id: string;
+  fullName: string;
+  email: string;
+  role: string;
+  accountStatus: string;
+};
+
+export function listUserSuggestions(
+  q: string,
+  options: { signal?: AbortSignal } = {},
+): Promise<UserSuggestion[]> {
+  const trimmed = q.trim();
+  if (trimmed.length < 2) return Promise.resolve([]);
+  return apiGet<{ items?: ApiRow[] }>(
+    "admin/users/suggestions",
+    { q: trimmed.slice(0, 80) },
+    options,
+  ).then((result) =>
+    (result.items ?? []).map((row) => ({
+      id: String(row.id ?? ""),
+      fullName: String(row.fullName ?? ""),
+      email: String(row.email ?? ""),
+      role: String(row.role ?? "").toLowerCase(),
+      accountStatus: String(row.accountStatus ?? "").toLowerCase(),
     })),
   );
 }
+
 export function setUserRole(input: unknown) {
   const data = unwrap(input) as { userId: string; role: string };
   return apiPost(`admin/users/${encodeURIComponent(data.userId)}/role`, {
-    role: data.role === "user" ? "STUDENT" : data.role.toUpperCase(),
+    role: data.role.toUpperCase(),
   });
 }
 export function setUserStatus(input: unknown) {
@@ -32,10 +62,7 @@ export function setUserStatus(input: unknown) {
     status: data.status.toUpperCase(),
   });
 }
-export function listCoursesForAdmin(input: unknown = {}) {
-  const data = unwrap(input) as Record<string, string | number | undefined>;
-  return apiGet<ApiRow[]>("admin/courses", data).then((items) =>
-    mapApiRows(items, (course) => {
+export function toAdminCourse(course: ApiRow): ApiRow {
       const instructor = course.instructor as ApiRow | null | undefined;
       const category = course.category as ApiRow | null | undefined;
       return ({
@@ -47,8 +74,10 @@ export function listCoursesForAdmin(input: unknown = {}) {
       lesson_count: course.lessonCount ?? 0,
       updated_date: course.updatedAt,
     });
-    }),
-  );
+}
+export function listCoursesForAdmin(input: unknown = {}) {
+  const data = unwrap(input) as Record<string, string | number | undefined>;
+  return apiGet<ApiRow[]>("admin/courses", data).then((items) => mapApiRows(items, toAdminCourse));
 }
 export function moderateCourse(input: unknown) {
   const data = unwrap(input) as { courseId: string; decision: string; note?: string };
@@ -78,8 +107,8 @@ export function setEnrolmentStatus(input: unknown) {
   const data = unwrap(input) as { enrolmentId: string };
   return apiPatch(`admin/enrolments/${encodeURIComponent(data.enrolmentId)}/status`, data);
 }
-export function getModerationQueue() {
-  return apiGet<ApiRow>("admin/moderation").then((queue) => ({
+export function toModerationQueueView(queue: ApiRow) {
+  return {
     reports: mapApiRows((queue.reports ?? []) as ApiRow[], (report) => ({
       ...report,
       content_type: report.contentType,
@@ -94,7 +123,10 @@ export function getModerationQueue() {
       ...post,
       author_name: post.authorName,
     })),
-  }));
+  };
+}
+export function getModerationQueue() {
+  return apiGet<ApiRow>("admin/moderation").then(toModerationQueueView);
 }
 export function moderateReview(input: unknown) {
   const data = unwrap(input) as { reviewId: string; status: string };

@@ -1,18 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "motion/react";
+import { motionDuration, motionEaseOut, reducedDuration } from "@/lib/motion";
+import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
-import Navabar from "./home/Nav";
 import { Meteors } from "./ui/meteors";
 
-const easeOutExpo = [0.22, 1, 0.36, 1] as const;
-
-export function Hero() {
+export function Hero({ navbar }: { navbar: ReactNode }) {
   const prefersReducedMotion = useReducedMotion();
-  const router = useRouter();
-
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -30,8 +26,8 @@ export function Hero() {
       opacity: 1,
       y: 0,
       transition: {
-        duration: prefersReducedMotion ? 0 : 0.55,
-        ease: easeOutExpo,
+        duration: reducedDuration(prefersReducedMotion, motionDuration.hero),
+        ease: motionEaseOut,
       },
     },
   };
@@ -39,7 +35,7 @@ export function Hero() {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col overflow-x-clip">
       <Meteors />
-      <Navabar />
+      {navbar}
 
       <main className="flex w-full flex-1 items-center px-6 py-10 sm:px-10 lg:px-16 xl:px-24">        <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 xl:gap-16">
           <motion.div
@@ -72,7 +68,7 @@ export function Hero() {
               >
                 <Link
                   href="/courses"
-                  className="group inline-flex items-center gap-2.5 rounded-lg bg-brand-blue hover:bg-brand-blue/90 text-white font-semibold text-base px-6 py-3.5 glow-blue transition-colors duration-200 cursor-none"
+                  className="group inline-flex items-center gap-2.5 rounded-lg bg-brand-blue hover:bg-brand-blue/90 text-primary-foreground font-semibold text-base px-6 py-3.5 glow-blue transition-colors duration-200 "
                 >
                   <span>Get Started</span>
                   <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -89,19 +85,19 @@ export function Hero() {
             }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{
-              duration: prefersReducedMotion ? 0 : 0.7,
+              duration: reducedDuration(prefersReducedMotion, motionDuration.emphasis),
               delay: prefersReducedMotion ? 0 : 0.18,
-              ease: easeOutExpo,
+              ease: motionEaseOut,
             }}
             className="flex justify-center lg:justify-end"
           >
             <div className="relative w-full max-w-[64rem]">
               <video
                 src="/mac.webm"
-                autoPlay
+                autoPlay={!prefersReducedMotion}
                 muted
                 playsInline
-                preload="auto"
+                preload={prefersReducedMotion ? "none" : "metadata"}
                 aria-label="Animated laptop showcasing RiverPen interactive learning"
                 className="w-full h-auto rounded-2xl object-contain"
               />

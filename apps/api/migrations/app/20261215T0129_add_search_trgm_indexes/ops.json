@@ -1,0 +1,208 @@
+[
+  {
+    "id": "extension.pg_trgm",
+    "label": "Enable pg_trgm extension",
+    "summary": "Creates the pg_trgm extension for trigram search indexes",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "extension",
+        "name": "pg_trgm"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create extension pg_trgm",
+        "sql": "CREATE EXTENSION IF NOT EXISTS pg_trgm"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify pg_trgm extension is installed",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_extension\" WHERE \"extname\" = 'pg_trgm') AS \"result\"",
+        "expectation": {
+          "expects": "present",
+          "object": "extension \"pg_trgm\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.Course.Course_title_trgm_idx",
+    "label": "Create trigram index \"Course_title_trgm_idx\" on \"Course\"",
+    "summary": "Creates trigram GIN index \"Course_title_trgm_idx\" on \"Course\" (\"title\")",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Course_title_trgm_idx",
+        "table": "Course"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create index \"Course_title_trgm_idx\"",
+        "sql": "CREATE INDEX IF NOT EXISTS \"Course_title_trgm_idx\" ON \"public\".\"Course\" USING gin (\"title\" gin_trgm_ops)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Course_title_trgm_idx\" exists on \"Course\"",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Course_title_trgm_idx\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Course_title_trgm_idx\" on \"Course\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.Course.Course_shortDescription_trgm_idx",
+    "label": "Create trigram index \"Course_shortDescription_trgm_idx\" on \"Course\"",
+    "summary": "Creates trigram GIN index \"Course_shortDescription_trgm_idx\" on \"Course\" (\"shortDescription\")",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Course_shortDescription_trgm_idx",
+        "table": "Course"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create index \"Course_shortDescription_trgm_idx\"",
+        "sql": "CREATE INDEX IF NOT EXISTS \"Course_shortDescription_trgm_idx\" ON \"public\".\"Course\" USING gin (\"shortDescription\" gin_trgm_ops)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Course_shortDescription_trgm_idx\" exists on \"Course\"",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Course_shortDescription_trgm_idx\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"Course_shortDescription_trgm_idx\" on \"Course\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.CourseCategory.CourseCategory_name_trgm_idx",
+    "label": "Create trigram index \"CourseCategory_name_trgm_idx\" on \"CourseCategory\"",
+    "summary": "Creates trigram GIN index \"CourseCategory_name_trgm_idx\" on \"CourseCategory\" (\"name\")",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CourseCategory_name_trgm_idx",
+        "table": "CourseCategory"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create index \"CourseCategory_name_trgm_idx\"",
+        "sql": "CREATE INDEX IF NOT EXISTS \"CourseCategory_name_trgm_idx\" ON \"public\".\"CourseCategory\" USING gin (\"name\" gin_trgm_ops)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CourseCategory_name_trgm_idx\" exists on \"CourseCategory\"",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CourseCategory_name_trgm_idx\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"CourseCategory_name_trgm_idx\" on \"CourseCategory\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.User.User_fullName_trgm_idx",
+    "label": "Create trigram index \"User_fullName_trgm_idx\" on \"User\"",
+    "summary": "Creates trigram GIN index \"User_fullName_trgm_idx\" on \"User\" (\"fullName\")",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "User_fullName_trgm_idx",
+        "table": "User"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create index \"User_fullName_trgm_idx\"",
+        "sql": "CREATE INDEX IF NOT EXISTS \"User_fullName_trgm_idx\" ON \"public\".\"User\" USING gin (\"fullName\" gin_trgm_ops)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"User_fullName_trgm_idx\" exists on \"User\"",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"User_fullName_trgm_idx\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"User_fullName_trgm_idx\" on \"User\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.User.User_email_trgm_idx",
+    "label": "Create trigram index \"User_email_trgm_idx\" on \"User\"",
+    "summary": "Creates trigram GIN index \"User_email_trgm_idx\" on \"User\" (\"email\")",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "User_email_trgm_idx",
+        "table": "User"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create index \"User_email_trgm_idx\"",
+        "sql": "CREATE INDEX IF NOT EXISTS \"User_email_trgm_idx\" ON \"public\".\"User\" USING gin (\"email\" gin_trgm_ops)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"User_email_trgm_idx\" exists on \"User\"",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"User_email_trgm_idx\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"User_email_trgm_idx\" on \"User\""
+        }
+      }
+    ]
+  }
+]

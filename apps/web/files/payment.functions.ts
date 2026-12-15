@@ -22,9 +22,7 @@ export function checkPaymentStatus(input: unknown) {
     status: String(payment.status).toLowerCase(),
   }));
 }
-export function getMyPayments() {
-  return apiGet<ApiRow[]>("payments/me").then((items) =>
-    mapApiRows(items, (item) => {
+export function toMyPaymentView(item: ApiRow): ApiRow {
       const course = item.course as ApiRow | null | undefined;
       return ({
       ...item,
@@ -32,14 +30,11 @@ export function getMyPayments() {
       created_date: item.createdAt,
       course_title: course?.title ?? "",
     });
-    }),
-  );
 }
-export function listPayments(input: unknown = {}) {
-  const data = unwrap(input) as Record<string, string | number | undefined>;
-  return apiGet<ApiRow>("payments", data).then((result): ApiRow => ({
-    ...result,
-    items: mapApiRows((result.items ?? []) as ApiRow[], (item) => {
+export function getMyPayments() {
+  return apiGet<ApiRow[]>("payments/me").then((items) => mapApiRows(items, toMyPaymentView));
+}
+export function toPaymentView(item: ApiRow): ApiRow {
       const learner = item.learner as ApiRow | null | undefined;
       const course = item.course as ApiRow | null | undefined;
       return ({
@@ -52,8 +47,15 @@ export function listPayments(input: unknown = {}) {
       checkout_request_id: item.checkoutRequestId,
       verified: Boolean(item.verifiedAt),
     });
-    }),
-  }));
+}
+
+export function toPaymentListView(result: ApiRow): ApiRow {
+  return { ...result, items: mapApiRows((result.items ?? []) as ApiRow[], toPaymentView) };
+}
+
+export function listPayments(input: unknown = {}) {
+  const data = unwrap(input) as Record<string, string | number | undefined>;
+  return apiGet<ApiRow>("payments", data).then(toPaymentListView);
 }
 export function reconcilePayment(input: unknown) {
   const data = unwrap(input) as { paymentId: string };

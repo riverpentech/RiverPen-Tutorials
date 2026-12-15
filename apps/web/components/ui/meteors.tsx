@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useEffect, useState } from "react"
+import React from "react"
+import { useReducedMotion } from "motion/react"
 
 import { cn } from "@/lib/utils"
 
@@ -23,22 +24,19 @@ export const Meteors = ({
   angle = 215,
   className,
 }: MeteorsProps) => {
-  const [meteorStyles, setMeteorStyles] = useState<Array<React.CSSProperties>>(
-    []
-  )
+  const reducedMotion = useReducedMotion()
 
-  useEffect(() => {
-    const styles = [...new Array(number)].map(() => ({
+  const meteorStyles = Array.from({ length: number }, (_, index) => ({
       "--angle": -angle + "deg",
       top: "-5%",
-      left: `calc(0% + ${Math.floor(Math.random() * window.innerWidth)}px)`,
-      animationDelay: Math.random() * (maxDelay - minDelay) + minDelay + "s",
-      animationDuration:
-        Math.floor(Math.random() * (maxDuration - minDuration) + minDuration) +
-        "s",
-    }))
-    setMeteorStyles(styles)
-  }, [number, minDelay, maxDelay, minDuration, maxDuration, angle])
+      left: `${(index * 37) % 100}%`,
+      animationDelay: `${minDelay + (((index * 17) % 100) / 100) * (maxDelay - minDelay)}s`,
+      animationDuration: `${minDuration + (((index * 29) % 100) / 100) * (maxDuration - minDuration)}s`,
+    } as React.CSSProperties))
+
+  if (reducedMotion) {
+    return null
+  }
 
   return (
     <>

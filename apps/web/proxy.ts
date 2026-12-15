@@ -12,7 +12,6 @@ const protectedRoots = [
   "/admin",
   "/assessments",
   "/assignments",
-  "/courses",
   "/dashboard",
   "/health",
   "/instructor",
@@ -142,6 +141,46 @@ function redirectResponse(url: URL, setCookies: string[]): NextResponse {
   return response;
 }
 
+function serviceUnavailableResponse(): NextResponse {
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RiverPen Tutorials — temporarily unavailable</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #fcfaf8; color: #292722; }
+  .card { max-width: 26rem; margin: 1.5rem; padding: 2.5rem 2rem; text-align: center;
+    background: #fffefd; border: 1px solid #e7e2d8; border-radius: 1.25rem; }
+  .badge { width: 3.5rem; height: 3.5rem; margin: 0 auto 1.25rem; border-radius: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(43,127,255,.1); color: #2b7fff; font-size: 1.5rem; font-weight: 700; }
+  h1 { margin: 0; font-size: 1.4rem; font-weight: 700; }
+  p { margin: .75rem 0 0; font-size: .9rem; line-height: 1.6; color: #6d685f; }
+  a { display: inline-block; margin-top: 1.5rem; padding: .7rem 1.4rem; border-radius: .6rem;
+    background: #2b7fff; color: #fff; font-weight: 600; font-size: .9rem; text-decoration: none; }
+  .meta { margin-top: 1.25rem; font-family: ui-monospace, monospace; font-size: .7rem; color: #a8a396; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge" aria-hidden="true">!</div>
+    <h1>RiverPen is temporarily unavailable</h1>
+    <p>The learning service did not respond. This is usually brief — please try again in a moment.
+       Your courses, progress and payments are safe.</p>
+    <a href="javascript:location.reload()">Try again</a>
+    <p class="meta">Authentication service unavailable · 503</p>
+  </div>
+</body>
+</html>`;
+  return new NextResponse(html, {
+    status: 503,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "30" },
+  });
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
   const protectedPath = isProtectedPath(pathname);
@@ -154,9 +193,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const auth = await lookupUser(request);
   if (auth.kind === "unavailable") {
     if (protectedPath) {
-      return new NextResponse("Authentication service is unavailable.", {
-        status: 503,
-      });
+      return serviceUnavailableResponse();
     }
     return NextResponse.next();
   }
@@ -214,7 +251,6 @@ export const config = {
     "/login",
     "/register",
     "/dashboard/:path*",
-    "/courses/:path*",
     "/my-courses/:path*",
     "/assessments/:path*",
     "/assignments/:path*",

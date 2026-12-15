@@ -22,9 +22,9 @@ export default async function Page() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-16 text-slate-900">
+    <main className="min-h-screen bg-background px-6 py-16 text-foreground">
       <div className="mx-auto max-w-4xl">
-        <p className="text-sm font-semibold uppercase tracking-widest text-blue-700">
+        <p className="text-sm font-semibold uppercase tracking-widest text-brand-blue-soft">
           RiverPen Technologies
         </p>
 
@@ -32,23 +32,23 @@ export default async function Page() {
           RiverPen LMS
         </h1>
 
-        <p className="mt-3 max-w-xl text-slate-600">
+        <p className="mt-3 max-w-xl text-muted-foreground">
           Learning management infrastructure is being established.
         </p>
 
-        <section className="mt-12 border-t border-slate-200 pt-8">
+        <section className="mt-12 border-t border-border pt-8">
           <h2 className="text-lg font-semibold">
             Infrastructure status
           </h2>
 
           <dl className="mt-6 grid gap-6 sm:grid-cols-2">
             <div>
-              <dt className="text-sm text-slate-500">Backend API</dt>
+              <dt className="text-sm text-muted-foreground">Backend API</dt>
               <dd className="mt-1 font-semibold">{apiStatus}</dd>
             </div>
 
             <div>
-              <dt className="text-sm text-slate-500">Database</dt>
+              <dt className="text-sm text-muted-foreground">Database</dt>
               <dd className="mt-1 font-semibold">{databaseStatus}</dd>
             </div>
           </dl>

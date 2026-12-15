@@ -2,11 +2,11 @@ import { cn } from "@/lib/utils";
 
 const TONE = {
   green:
-    "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20",
+    "border-success/30 bg-success/10 text-success",
   yellow:
-    "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/20",
-  red: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/20",
-  blue: "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/20",
+    "border-warning/30 bg-warning/10 text-warning",
+  red: "border-danger/30 bg-danger/10 text-danger",
+  blue: "border-info/30 bg-info/10 text-info",
   purple:
     "bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:border-violet-500/20",
   gray: "bg-muted text-muted-foreground border-border",

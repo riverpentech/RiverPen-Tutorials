@@ -5,7 +5,14 @@ import {
 } from '@nestjs/common';
 
 import type { AuthenticatedUser } from '../auth/auth.types.js';
+import {
+  cacheGet,
+  cacheSet,
+  escapeLikePattern,
+  type CacheEntry,
+} from '../common/search-cache.js';
 import { DatabaseService } from '../database/db.service.js';
+import { pool } from '../prisma/db.js';
 import type {
   ModerateCourseDto,
   ModerateDiscussionDto,
@@ -29,9 +36,50 @@ function slugify(value: string): string {
   return base || 'category';
 }
 
+const USER_SUGGESTION_CACHE_TTL_MS = 60_000;
+const USER_SUGGESTION_CACHE_MAX = 200;
+
 @Injectable()
 export class AdminService {
+  private readonly userSuggestionCache = new Map<
+    string,
+    CacheEntry<{ items: unknown[] }>
+  >();
+
   constructor(private readonly database: DatabaseService) {}
+
+  async userSuggestions(rawQuery: string | undefined) {
+    const q = rawQuery?.trim().slice(0, 80) ?? '';
+    if (q.length < 2) {
+      return { items: [] };
+    }
+
+    const cacheKey = q.toLowerCase();
+    const cached = cacheGet(this.userSuggestionCache, cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    const pattern = `%${escapeLikePattern(q)}%`;
+    const { rows } = await pool.query(
+      `SELECT u."id", u."fullName", u."email", u."role", u."accountStatus"
+       FROM "User" u
+       WHERE u."fullName" ILIKE $1 OR u."email" ILIKE $1
+       ORDER BY u."createdAt" DESC
+       LIMIT 6`,
+      [pattern],
+    );
+
+    const result = { items: rows };
+    cacheSet(
+      this.userSuggestionCache,
+      cacheKey,
+      result,
+      USER_SUGGESTION_CACHE_TTL_MS,
+      USER_SUGGESTION_CACHE_MAX,
+    );
+    return result;
+  }
 
   async getOverview() {
     const [

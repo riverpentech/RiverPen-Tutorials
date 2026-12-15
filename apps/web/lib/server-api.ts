@@ -40,6 +40,10 @@ export async function serverApiRequest(
   const requestHeaders = await headers();
   let cookieHeader = serializeCookies(cookieStore.getAll());
   const forwardedFor = requestHeaders.get("x-forwarded-for");
+  const forwardedHost = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  const forwardedProto = requestHeaders.get("x-forwarded-proto") ?? "http";
+  const requestOrigin = requestHeaders.get("origin") ??
+    (forwardedHost ? `${forwardedProto.split(",")[0]}://${forwardedHost}` : undefined);
   const url = `${getApiBaseUrl()}/${path.replace(/^\/+/, "")}`;
   const makeRequest = (cookie: string) =>
     fetch(url, {
@@ -62,6 +66,7 @@ export async function serverApiRequest(
     method: "POST",
     headers: {
       Accept: "application/json",
+      ...(requestOrigin ? { Origin: requestOrigin } : {}),
       ...(cookieHeader ? { Cookie: cookieHeader } : {}),
       ...(forwardedFor ? { "X-Forwarded-For": forwardedFor } : {}),
     },

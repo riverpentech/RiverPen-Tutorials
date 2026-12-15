@@ -12,7 +12,6 @@ import {
   Clock,
   GraduationCap,
   Layers,
-  Sparkles,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -149,8 +148,6 @@ export default async function DashboardPage() {
     redirect("/signin?next=%2Fdashboard");
   }
 
-  const displayName = user.fullName.trim() || user.email;
-  const firstName = displayName.split(/\s+/)[0] || "there";
   const isStudent = user.role === "STUDENT";
   const primaryHref =
     user.role === "ADMIN"
@@ -232,7 +229,7 @@ export default async function DashboardPage() {
             <Button
               asChild
               size="sm"
-              className="cursor-none hover:scale-95 group rounded-md bg-brand-blue text-white glow-blue transition-all duration-200 hover:bg-brand-blue-soft active:scale-[0.98]"
+              className=" hover:scale-95 group rounded-md bg-brand-blue text-primary-foreground glow-blue transition-all duration-200 hover:bg-brand-blue-soft active:scale-[0.98]"
             >
               <Link href={primaryHref}>
                 {primaryAction}
@@ -300,7 +297,7 @@ export default async function DashboardPage() {
             <div className="flex shrink-0 flex-wrap gap-3">
               <Button
                 asChild
-                className="cursor-none hover:scale-95 group rounded-md bg-brand-blue text-white glow-blue transition-all duration-200 hover:bg-brand-blue-soft active:scale-[0.98]"
+                className=" hover:scale-95 group rounded-md bg-brand-blue text-primary-foreground glow-blue transition-all duration-200 hover:bg-brand-blue-soft active:scale-[0.98]"
               >
                 <Link href={primaryHref}>
                   {primaryAction}
@@ -310,7 +307,7 @@ export default async function DashboardPage() {
                 <Button
                   asChild
                   variant="outline"
-                  className="cursor-none hover:scale-95 rounded-md transition-all duration-200 hover:border-primary/40 active:scale-[0.98]"
+                  className=" hover:scale-95 rounded-md transition-all duration-200 hover:border-primary/40 active:scale-[0.98]"
                 >
                   <Link href="/my-courses">View my courses</Link>
                 </Button>
@@ -469,7 +466,7 @@ export default async function DashboardPage() {
                             variant={isPending ? "default" : "outline"}
                             className={
                               isPending
-                                ? "group/btn rounded-md bg-brand-blue text-white hover:bg-brand-blue-soft"
+                                ? "group/btn rounded-md bg-brand-blue text-primary-foreground hover:bg-brand-blue-soft"
                                 : "group/btn rounded-md transition-colors duration-200"
                             }
                           >
@@ -670,7 +667,7 @@ export default async function DashboardPage() {
                           aria-hidden="true"
                           className={
                             result.passed
-                              ? "size-4 shrink-0 text-emerald-500"
+                              ? "size-4 shrink-0 text-success"
                               : "size-4 shrink-0 text-muted-foreground"
                           }
                         />
@@ -686,7 +683,7 @@ export default async function DashboardPage() {
                       <span
                         className={
                           result.passed
-                            ? "shrink-0 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-emerald-500"
+                            ? "shrink-0 rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-success"
                             : "shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold tabular-nums text-muted-foreground"
                         }
                       >

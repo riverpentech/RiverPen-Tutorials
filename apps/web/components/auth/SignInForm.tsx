@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AuthApiError, signInWithCredentials } from "@/lib/auth-client";
+import { safeNextPath } from "@riverpen/contracts/redirect";
 import {
   AuthDivider,
   AuthHeading,
@@ -21,19 +22,6 @@ import { PasswordInput } from "./PasswordInput";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Errors = { email?: string; password?: string };
-
-function getSafeNextPath(next: string | null): string {
-  if (
-    next?.startsWith("/") &&
-    !next.startsWith("//") &&
-    !next.startsWith("/signin") &&
-    !next.startsWith("/signup")
-  ) {
-    return next;
-  }
-
-  return "/dashboard";
-}
 
 export function SignInForm() {
   const router = useRouter();
@@ -65,7 +53,7 @@ export function SignInForm() {
     setLoading(true);
     try {
       await signInWithCredentials({ email: email.trim(), password });
-      router.replace(getSafeNextPath(searchParams.get("next")));
+      router.replace(safeNextPath(searchParams.get("next")));
       router.refresh();
     } catch (error) {
       if (error instanceof AuthApiError) {

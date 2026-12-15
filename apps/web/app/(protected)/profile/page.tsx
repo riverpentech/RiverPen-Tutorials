@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motionDuration, motionEaseOut } from "@/lib/motion";
 import {
   ArrowRight,
-  ArrowUpRight,
   Briefcase,
   Check,
   GraduationCap,
@@ -16,9 +16,9 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/notifications";
 
-import { useMutation, useQueryClient } from "@/lib/legacy-api-compat";
+import { useMutation, useQueryClient } from "@/lib/client-data-hooks";
 import { updateMyProfile } from "@/files/instructor.functions";
 import { useAuth } from "@/lib/auth-context";
 import PageHeader from "@/components/shared/PageHeader";
@@ -28,7 +28,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-const easeOutExpo = [0.22, 1, 0.36, 1] as const;
 const BIO_MAX_LENGTH = 500;
 
 type ProfileUser = {
@@ -83,7 +82,21 @@ function ProfileForm({
   );
 
   const [form, setForm] = useState<ProfileFormValues>(initialValues);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const queryClient = useQueryClient();
+
+  const refreshProfile = async () => {
+    setRefreshing(true);
+    try {
+      await refresh();
+      setRefreshFailed(false);
+    } catch {
+      setRefreshFailed(true);
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const isDirty =
     form.full_name !== initialValues.full_name ||
@@ -95,7 +108,7 @@ function ProfileForm({
     mutationFn: () => updateMyProfile({ data: form }),
     onSuccess: async () => {
       toast.success("Profile updated.");
-      await refresh();
+      await refreshProfile();
       queryClient.invalidateQueries();
     },
     onError: (error: Error) =>
@@ -136,8 +149,8 @@ function ProfileForm({
       opacity: 1,
       y: 0,
       transition: {
-        duration: prefersReducedMotion ? 0 : 0.38,
-        ease: easeOutExpo,
+        duration: prefersReducedMotion ? 0 : motionDuration.content,
+        ease: motionEaseOut,
       },
     },
   };
@@ -155,6 +168,15 @@ function ProfileForm({
           title="Profile and settings"
         />
       </motion.div>
+
+      {refreshFailed && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+          <p>Your profile was saved, but the displayed account information could not be refreshed.</p>
+          <Button type="button" size="sm" variant="outline" disabled={refreshing} onClick={() => void refreshProfile()}>
+            {refreshing ? "Refreshing…" : "Retry refresh"}
+          </Button>
+        </div>
+      )}
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.25fr_0.75fr]">
         {/* Left Column: Profile Form */}
@@ -326,7 +348,7 @@ function ProfileForm({
                     exit={{ opacity: 0 }}
                     className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
                   >
-                    <Check className="size-3.5 text-emerald-500" />
+                    <Check className="size-3.5 text-success" />
                     All changes saved
                   </motion.span>
                 )}
@@ -361,7 +383,7 @@ function ProfileForm({
                 type="submit"
                 size="sm"
                 disabled={!isDirty || mutation.isPending}
-                className="rounded-md bg-brand-blue text-white transition-all duration-200 hover:bg-brand-blue-soft active:scale-[0.98] disabled:opacity-50"
+                className="rounded-md bg-brand-blue text-primary-foreground transition-all duration-200 hover:bg-brand-blue-soft active:scale-[0.98] disabled:opacity-50"
               >
                 {mutation.isPending ? (
                   <>
@@ -383,7 +405,7 @@ function ProfileForm({
             <div className="relative h-16 bg-gradient-to-r from-brand-blue/20 via-brand-blue-soft/10 to-brand-amber/15">
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-[radial-gradient(hsl(var(--foreground)/0.08)_1px,transparent_1px)] [background-size:14px_14px]"
+                className="absolute inset-0 bg-[radial-gradient(color-mix(in_srgb,var(--foreground)_8%,transparent)_1px,transparent_1px)] [background-size:14px_14px]"
               />
             </div>
 
@@ -425,18 +447,19 @@ function ProfileForm({
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Security
                 </p>
-                <Link
-                  href="/mfa"
-                  className="group flex items-center justify-between rounded-lg border border-border/70 bg-background/60 px-3.5 py-2.5 text-sm transition-all duration-200 hover:border-primary/40 hover:bg-background"
-                >
+                <div className="flex items-center justify-between rounded-lg border border-border/70 bg-background/60 px-3.5 py-2.5 text-sm">
                   <span className="flex items-center gap-2.5 font-medium text-foreground">
                     <span className="flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary">
                       <ShieldCheck className="size-4" />
                     </span>
-                    Two-factor authentication
+                    <span>
+                      <span className="block">Two-factor authentication</span>
+                      <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                        Not available yet
+                      </span>
+                    </span>
                   </span>
-                  <ArrowUpRight className="size-4 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
-                </Link>
+                </div>
               </div>
             </div>
           </div>
@@ -464,7 +487,7 @@ function ProfileForm({
                   asChild
                   size="sm"
                   variant="outline"
-                  className="cursor-none group/btn mt-4 w-full rounded-md transition-all duration-200 hover:border-brand-amber/50 hover:bg-brand-amber/10"
+                  className=" group/btn mt-4 w-full rounded-md transition-all duration-200 hover:border-brand-amber/50 hover:bg-brand-amber/10"
                 >
                   <Link href="/instructor/apply">
                     Start an application

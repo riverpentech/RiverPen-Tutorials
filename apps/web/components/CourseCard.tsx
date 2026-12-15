@@ -11,11 +11,20 @@ export default function CourseCard({ course }) {
             className="group flex h-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card transition-all duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_18px_40px_-24px_rgba(15,30,61,0.45)]"
         >
             <div className="relative aspect-[16/10] overflow-hidden bg-muted">
-                <Image
-                    src={course.thumbnail_url}
-                    alt={course.title}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                />
+                {course.thumbnail_url ? (
+                    <Image
+                        src={course.thumbnail_url}
+                        alt={course.title}
+                        fill
+                        unoptimized
+                        sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                ) : (
+                    <div className="flex h-full items-center justify-center text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                        No cover
+                    </div>
+                )}
                 <span className="absolute left-3 top-3 rounded-full bg-background/95 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-foreground">
                     {DIFFICULTY_LABELS[course.difficulty] || "Course"}
                 </span>

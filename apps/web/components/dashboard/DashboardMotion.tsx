@@ -1,9 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-
-const easeOutExpo = [0.22, 1, 0.36, 1] as const;
+import { motion, useReducedMotion } from "motion/react";
+import { motionDuration, motionEaseOut } from "@/lib/motion";
 
 export function DashboardStagger({
   children,
@@ -50,8 +49,8 @@ export function DashboardItem({
           opacity: 1,
           y: 0,
           transition: {
-            duration: prefersReducedMotion ? 0 : 0.38,
-            ease: easeOutExpo,
+            duration: prefersReducedMotion ? 0 : motionDuration.content,
+            ease: motionEaseOut,
           },
         },
       }}
@@ -79,8 +78,8 @@ export function AnimatedProgress({ value }: { value: number }) {
         initial={{ width: prefersReducedMotion ? `${clamped}%` : "0%" }}
         animate={{ width: `${clamped}%` }}
         transition={{
-          duration: prefersReducedMotion ? 0 : 0.65,
-          ease: easeOutExpo,
+          duration: prefersReducedMotion ? 0 : motionDuration.emphasis,
+          ease: motionEaseOut,
           delay: 0.15,
         }}
         className="h-full rounded-full bg-brand-blue"

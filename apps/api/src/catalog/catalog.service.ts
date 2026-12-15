@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '../database/db.service.js';
+import { pool } from '../prisma/db.js';
+import {
+  cacheGet,
+  cacheSet,
+  escapeLikePattern,
+  type CacheEntry,
+} from '../common/search-cache.js';
 
 export type ListCatalogCoursesQuery = {
   q?: string;
@@ -25,14 +32,74 @@ function safeJsonArray(value: string | null | undefined): string[] {
   }
 }
 
+const LIST_CACHE_TTL_MS = 45_000;
+const LIST_CACHE_MAX = 200;
+const SUGGESTION_CACHE_TTL_MS = 60_000;
+const SUGGESTION_CACHE_MAX = 200;
+
+const LIST_COURSE_COLUMNS = [
+  'id',
+  'slug',
+  'title',
+  'shortDescription',
+  'thumbnailUrl',
+  'difficulty',
+  'language',
+  'price',
+  'currency',
+  'rating',
+  'reviewCount',
+  'enrolmentCount',
+  'estimatedDuration',
+  'lessonCount',
+  'targetAudience',
+  'moderationNote',
+  'status',
+  'publishedAt',
+  'createdAt',
+  'updatedAt',
+  'categoryId',
+  'instructorId',
+] as const;
+
 @Injectable()
 export class CatalogService {
+  private readonly listCache = new Map<string, CacheEntry<unknown>>();
+  private readonly suggestionCache = new Map<
+    string,
+    CacheEntry<{ items: unknown[] }>
+  >();
+
   constructor(private readonly database: DatabaseService) {}
 
   async listCourses(query: ListCatalogCoursesQuery = {}) {
-    const courses = await this.database.orm.public.Course.where({
-      status: 'PUBLISHED',
-    })
+    const cacheKey = JSON.stringify({
+      q: query.q?.trim().toLowerCase() ?? '',
+      category: query.category ?? '',
+      difficulty: query.difficulty ?? '',
+      price: query.price ?? 'all',
+      language: query.language ?? '',
+      minRating: query.minRating ?? 0,
+      sort: query.sort ?? 'recent',
+      limit: query.limit ?? 24,
+    });
+    const cached = cacheGet(this.listCache, cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    const result = await this.loadCourses(query);
+    cacheSet(this.listCache, cacheKey, result, LIST_CACHE_TTL_MS, LIST_CACHE_MAX);
+    return result;
+  }
+
+  private async loadCourses(query: ListCatalogCoursesQuery) {
+    const courses = await this.database.orm.public.Course.select(
+      ...LIST_COURSE_COLUMNS,
+    )
+      .where({
+        status: 'PUBLISHED',
+      })
       .orderBy((course) => course.publishedAt.desc())
       .limit(200)
       .all();
@@ -60,8 +127,8 @@ export class CatalogService {
         const instructor = instructorById.get(course.instructorId) ?? null;
         return {
           ...course,
-          objectives: safeJsonArray(course.objectives),
-          prerequisites: safeJsonArray(course.prerequisites),
+          objectives: [],
+          prerequisites: [],
           categoryName: category?.name ?? null,
           categorySlug: category?.slug ?? null,
           instructorName: instructor?.fullName ?? 'RiverPen Instructor',
@@ -215,6 +282,34 @@ export class CatalogService {
     };
   }
 
+  async getFreePreviewLesson(slug: string, lessonId: string) {
+    const course = await this.database.orm.public.Course.select('id', 'slug')
+      .where({ slug, status: 'PUBLISHED' })
+      .first();
+    if (!course) return null;
+
+    const lesson = await this.database.orm.public.Lesson.select(
+      'id',
+      'courseId',
+      'sectionId',
+      'title',
+      'type',
+      'content',
+      'mediaUrl',
+      'externalUrl',
+      'durationMinutes',
+      'isFreePreview',
+    )
+      .where({ id: lessonId, courseId: course.id, isFreePreview: true })
+      .first();
+    if (!lesson) return null;
+
+    const section = await this.database.orm.public.CourseSection.select('title')
+      .where({ id: lesson.sectionId, courseId: course.id })
+      .first();
+    return { ...lesson, sectionTitle: section?.title ?? 'Course preview' };
+  }
+
   async listInstructors() {
     return this.database.orm.public.User.select(
       'id',
@@ -240,7 +335,7 @@ export class CatalogService {
       'avatarUrl',
       'role',
     )
-      .where({ id: instructorId })
+      .where({ id: instructorId, role: 'INSTRUCTOR', accountStatus: 'ACTIVE' })
       .first();
     if (!instructor) {
       return null;
@@ -262,5 +357,55 @@ export class CatalogService {
         prerequisites: safeJsonArray(course.prerequisites),
       })),
     };
+  }
+
+  async courseSuggestions(rawQuery: string | undefined) {
+    const q = rawQuery?.trim().slice(0, 80) ?? '';
+    if (q.length < 2) {
+      return { items: [] };
+    }
+
+    const cacheKey = q.toLowerCase();
+    const cached = cacheGet(this.suggestionCache, cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    const pattern = `%${escapeLikePattern(q)}%`;
+    const { rows } = await pool.query(
+      `SELECT
+         c."id",
+         c."slug",
+         c."title",
+         c."difficulty",
+         c."price",
+         c."currency",
+         cat."name" AS "categoryName",
+         cat."slug" AS "categorySlug",
+         u."fullName" AS "instructorName"
+       FROM "Course" c
+       LEFT JOIN "CourseCategory" cat ON cat."id" = c."categoryId"
+       LEFT JOIN "User" u ON u."id" = c."instructorId"
+       WHERE c."status" = 'PUBLISHED'
+         AND (
+           c."title" ILIKE $1
+           OR c."shortDescription" ILIKE $1
+           OR cat."name" ILIKE $1
+           OR u."fullName" ILIKE $1
+         )
+       ORDER BY c."enrolmentCount" DESC, c."publishedAt" DESC NULLS LAST
+       LIMIT 6`,
+      [pattern],
+    );
+
+    const result = { items: rows };
+    cacheSet(
+      this.suggestionCache,
+      cacheKey,
+      result,
+      SUGGESTION_CACHE_TTL_MS,
+      SUGGESTION_CACHE_MAX,
+    );
+    return result;
   }
 }

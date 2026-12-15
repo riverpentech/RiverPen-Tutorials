@@ -37,14 +37,17 @@ export function deleteDiscussionPost(input: unknown) {
 export function reportContent(input: unknown) {
   return apiPost("engagement/reports", unwrap(input));
 }
-export function listMyNotifications() {
-  return apiGet<ApiRow>("engagement/notifications").then((result): ApiRow => ({
+export function toNotificationsView(result: ApiRow): ApiRow {
+  return {
     ...result,
     items: mapApiRows((result.items ?? []) as ApiRow[], (item) => ({
       ...item,
       created_date: item.createdAt,
     })),
-  }));
+  };
+}
+export function listMyNotifications() {
+  return apiGet<ApiRow>("engagement/notifications").then(toNotificationsView);
 }
 export function markNotificationsRead(input: unknown) {
   return apiPost("engagement/notifications/read", unwrap(input));

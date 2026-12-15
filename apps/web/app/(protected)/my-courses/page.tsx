@@ -109,7 +109,7 @@ export default async function MyCoursesPage() {
                     title="You haven't enrolled in a course yet"
                     description="Browse the catalogue and enrol in a course."
                     action={
-                        <Button asChild className="cursor-none hover:scale-105 text-gray-700 rounded-md transition-all duration-200 hover:border-primary/40 active:scale-[0.98]">
+                        <Button asChild className=" hover:scale-105 rounded-md transition-all duration-200 hover:border-primary/40 active:scale-[0.98]">
                             <Link href="/courses">Browse courses</Link>
                         </Button>
                     }

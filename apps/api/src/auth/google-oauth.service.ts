@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { safeNextPath } from '@riverpen/contracts/redirect';
 import { OAuth2Client } from 'google-auth-library';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
@@ -34,27 +35,6 @@ export interface GoogleIdentity {
   flow: GoogleAuthFlow;
   acceptedTerms: boolean;
   nextPath: string;
-}
-
-function getSafeNextPath(next: string | undefined): string {
-  if (!next?.startsWith('/')) {
-    return '/dashboard';
-  }
-
-  try {
-    const target = new URL(next, 'https://riverpen.invalid');
-    if (
-      target.origin === 'https://riverpen.invalid' &&
-      !target.pathname.startsWith('/signin') &&
-      !target.pathname.startsWith('/signup')
-    ) {
-      return next;
-    }
-  } catch {
-    return '/dashboard';
-  }
-
-  return '/dashboard';
 }
 
 function getProviderStatus(error: unknown): number | undefined {
@@ -90,7 +70,7 @@ export class GoogleOAuthService {
       nonce,
       flow: input.flow,
       acceptedTerms: input.flow === 'signup' && input.acceptedTerms,
-      nextPath: getSafeNextPath(input.next),
+      nextPath: safeNextPath(input.next),
       expiresAt: Date.now() + GOOGLE_OAUTH_STATE_TTL_MS,
     };
     const stateCookie = this.signState(statePayload);

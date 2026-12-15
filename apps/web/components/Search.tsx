@@ -11,29 +11,56 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { LoaderCircle, Search, X } from 'lucide-react';
-import { listCourses } from '@/files/catalog.functions';
+import {
+  listCourseSuggestions,
+  type CourseSuggestion,
+} from '@/files/catalog.functions';
 import { DIFFICULTY_LABELS } from '@/lib/format';
 
-type SearchCourse = {
-  id: string;
-  slug: string;
-  title: string;
-  category_name?: string;
-  difficulty?: string;
-  instructor_name?: string;
-};
+type SearchCourse = CourseSuggestion;
 
 interface SearchProps {
   placeholder?: string;
   idleTitle?: string;
   typingTitle?: string;
   onChange?: (query: string) => void;
-  onSearch?: (query: string) => void;
   onSubmit?: (query: string) => void;
+  onClear?: () => void;
   onSelect?: (course: SearchCourse) => void;
   value?: string;
   defaultValue?: string;
   className?: string;
+}
+
+const MIN_QUERY_LENGTH = 2;
+const DEBOUNCE_MS = 300;
+const SUGGESTION_CACHE_TTL_MS = 60_000;
+const SUGGESTION_CACHE_MAX = 50;
+
+const suggestionCache = new Map<
+  string,
+  { expires: number; items: SearchCourse[] }
+>();
+
+function getCachedSuggestions(key: string): SearchCourse[] | undefined {
+  const entry = suggestionCache.get(key);
+  if (!entry) return undefined;
+  if (entry.expires <= Date.now()) {
+    suggestionCache.delete(key);
+    return undefined;
+  }
+  return entry.items;
+}
+
+function setCachedSuggestions(key: string, items: SearchCourse[]) {
+  if (suggestionCache.size >= SUGGESTION_CACHE_MAX) {
+    const oldest = suggestionCache.keys().next().value;
+    if (oldest !== undefined) suggestionCache.delete(oldest);
+  }
+  suggestionCache.set(key, {
+    expires: Date.now() + SUGGESTION_CACHE_TTL_MS,
+    items,
+  });
 }
 
 function getDifficultyLabel(difficulty?: string) {
@@ -46,8 +73,8 @@ export function RSearch({
   idleTitle = 'Open any course to read the full curriculum before you enrol.',
   typingTitle = 'Searching catalog...',
   onChange,
-  onSearch,
   onSubmit,
+  onClear,
   onSelect,
   value,
   defaultValue = '',
@@ -60,23 +87,33 @@ export function RSearch({
   const requestIdRef = useRef(0);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
-  const onSearchRef = useRef(onSearch);
 
   const [uncontrolledQuery, setUncontrolledQuery] = useState(defaultValue);
   const query = value ?? uncontrolledQuery;
+  const trimmedQuery = query.trim();
   const initialQuery = (value ?? defaultValue).trim();
+  const [prevDefaultValue, setPrevDefaultValue] = useState(defaultValue);
   const [isFocused, setIsFocused] = useState(false);
   const [isOpen, setIsOpen] = useState(Boolean(initialQuery));
-  const [isSearching, setIsSearching] = useState(Boolean(initialQuery));
+  const [isSearching, setIsSearching] = useState(
+    () => initialQuery.length >= MIN_QUERY_LENGTH,
+  );
   const [results, setResults] = useState<SearchCourse[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [error, setError] = useState<string | null>(null);
-  const isTyping = isFocused && query.trim().length > 0;
-  const isActivelySearching = Boolean(query.trim()) && isSearching;
+  const isTyping = isFocused && trimmedQuery.length > 0;
+  const isActivelySearching = trimmedQuery.length >= MIN_QUERY_LENGTH && isSearching;
+  const showPopover = isOpen && trimmedQuery.length > 0;
 
-  useEffect(() => {
-    onSearchRef.current = onSearch;
-  }, [onSearch]);
+  const cancelPendingWork = () => {
+    requestIdRef.current += 1;
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+  };
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
@@ -93,26 +130,57 @@ export function RSearch({
     return () => document.removeEventListener('pointerdown', handlePointerDown);
   }, []);
 
-  useEffect(() => {
-    const searchQuery = query.trim();
-    if (!searchQuery) return;
+  // Keep the uncontrolled input in sync when the URL query changes
+  // externally (back/forward navigation, clear-all filters).
+  if (value === undefined && defaultValue !== prevDefaultValue) {
+    const externalChange = defaultValue !== uncontrolledQuery;
+    setPrevDefaultValue(defaultValue);
+    if (externalChange) {
+      setUncontrolledQuery(defaultValue);
+      setResults([]);
+      setActiveIndex(-1);
+      setError(null);
+      setIsSearching(defaultValue.trim().length >= MIN_QUERY_LENGTH);
+      setIsOpen(Boolean(defaultValue.trim()));
+    }
+  }
 
-    const requestId = requestIdRef.current;
+  useEffect(() => {
+    const searchQuery = trimmedQuery;
+    if (searchQuery.length < MIN_QUERY_LENGTH) {
+      return;
+    }
+
+    const cacheKey = searchQuery.toLowerCase();
+    const cached = getCachedSuggestions(cacheKey);
+    const delay = cached ? 0 : DEBOUNCE_MS;
+
+    const requestId = ++requestIdRef.current;
     const timeout = setTimeout(async () => {
       timeoutRef.current = null;
+      if (requestId !== requestIdRef.current) return;
+
+      if (cached) {
+        setResults(cached);
+        setError(null);
+        setActiveIndex(-1);
+        setIsSearching(false);
+        return;
+      }
+
       const controller = new AbortController();
       controllerRef.current = controller;
+      setIsSearching(true);
 
       try {
-        onSearchRef.current?.(searchQuery);
-        const response = await listCourses(
-          { q: searchQuery, limit: 6 },
-          { signal: controller.signal },
-        );
+        const items = await listCourseSuggestions(searchQuery, {
+          signal: controller.signal,
+        });
         if (controller.signal.aborted || requestId !== requestIdRef.current) {
           return;
         }
-        setResults(response.items as SearchCourse[]);
+        setCachedSuggestions(cacheKey, items);
+        setResults(items);
         setError(null);
         setActiveIndex(-1);
       } catch (caught) {
@@ -131,7 +199,7 @@ export function RSearch({
           controllerRef.current = null;
         }
       }
-    }, 300);
+    }, delay);
     timeoutRef.current = timeout;
 
     return () => {
@@ -140,7 +208,7 @@ export function RSearch({
       controllerRef.current?.abort();
       controllerRef.current = null;
     };
-  }, [query]);
+  }, [trimmedQuery]);
 
   useEffect(
     () => () => {
@@ -163,25 +231,41 @@ export function RSearch({
     setActiveIndex(-1);
     setError(null);
 
-    if (!nextQuery.trim()) {
+    const next = nextQuery.trim();
+    if (!next) {
       setIsOpen(false);
       setIsSearching(false);
-      onSearchRef.current?.('');
       return;
     }
 
     setIsOpen(true);
-    setIsSearching(true);
+    setIsSearching(next.length >= MIN_QUERY_LENGTH);
+  };
+
+  const closePopover = () => {
+    setIsOpen(false);
+    setActiveIndex(-1);
   };
 
   const selectCourse = (course: SearchCourse) => {
-    setIsOpen(false);
-    setActiveIndex(-1);
+    cancelPendingWork();
+    closePopover();
     if (onSelect) {
       onSelect(course);
       return;
     }
     router.push(`/courses/${encodeURIComponent(course.slug)}`);
+  };
+
+  const commitSearch = (searchQuery: string) => {
+    cancelPendingWork();
+    closePopover();
+    setIsSearching(false);
+    if (onSubmit) {
+      onSubmit(searchQuery);
+    } else {
+      router.push(`/courses?q=${encodeURIComponent(searchQuery)}`);
+    }
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -191,22 +275,17 @@ export function RSearch({
       return;
     }
 
-    const searchQuery = query.trim();
+    const searchQuery = trimmedQuery;
     if (!searchQuery) return;
-    if (onSubmit) {
-      onSubmit(searchQuery);
-    } else {
-      router.push(`/courses?q=${encodeURIComponent(searchQuery)}`);
-    }
+    commitSearch(searchQuery);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
-      setIsOpen(false);
-      setActiveIndex(-1);
+      closePopover();
       return;
     }
-    if (event.key === 'ArrowDown' && query.trim()) {
+    if (event.key === 'ArrowDown' && trimmedQuery) {
       event.preventDefault();
       setIsOpen(true);
       if (results.length) {
@@ -214,7 +293,7 @@ export function RSearch({
       }
       return;
     }
-    if (event.key === 'ArrowUp' && query.trim()) {
+    if (event.key === 'ArrowUp' && trimmedQuery) {
       event.preventDefault();
       setIsOpen(true);
       if (results.length) {
@@ -226,7 +305,9 @@ export function RSearch({
   };
 
   const handleClear = () => {
+    cancelPendingWork();
     handleQueryChange('');
+    onClear?.();
     inputRef.current?.focus();
   };
 
@@ -267,28 +348,30 @@ export function RSearch({
           />
           <input
             ref={inputRef}
-            type="text"
+            type="search"
             value={query}
             placeholder={placeholder}
             aria-label={placeholder}
             role="combobox"
             aria-autocomplete="list"
-            aria-expanded={isOpen && Boolean(query.trim())}
+            aria-expanded={showPopover}
             aria-controls={listboxId}
             aria-activedescendant={
               activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined
             }
             autoComplete="off"
+            enterKeyHint="search"
+            spellCheck={false}
             onFocus={() => {
               setIsFocused(true);
-              if (query.trim()) setIsOpen(true);
+              if (trimmedQuery) setIsOpen(true);
             }}
             onBlur={() => setIsFocused(false)}
             onChange={(event: ChangeEvent<HTMLInputElement>) =>
               handleQueryChange(event.target.value)
             }
             onKeyDown={handleKeyDown}
-            className="h-full min-w-0 flex-1 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground sm:text-base"
+            className="h-full min-w-0 flex-1 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none sm:text-base"
           />
           {isActivelySearching && (
             <LoaderCircle
@@ -306,9 +389,17 @@ export function RSearch({
               <X className="h-4 w-4" />
             </button>
           )}
+          <button
+            type="submit"
+            aria-label="Search"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:px-4"
+          >
+            <Search className="h-4 w-4 sm:hidden" aria-hidden="true" />
+            <span className="hidden sm:inline">Search</span>
+          </button>
         </form>
 
-        {isOpen && query.trim() && (
+        {showPopover && (
           <div
             className="absolute left-0 top-full z-50 mt-2 max-h-96 w-full overflow-y-auto rounded-xl border p-2 shadow-xl"
             style={{
@@ -317,7 +408,11 @@ export function RSearch({
               color: 'var(--foreground)',
             }}
           >
-            {isActivelySearching ? (
+            {trimmedQuery.length < MIN_QUERY_LENGTH ? (
+              <p className="px-3 py-5 text-center text-sm text-muted-foreground">
+                Keep typing to see suggestions
+              </p>
+            ) : isActivelySearching ? (
               <div
                 className="space-y-2 p-2"
                 role="status"
@@ -340,55 +435,77 @@ export function RSearch({
               <p className="px-3 py-5 text-center text-sm text-muted-foreground">
                 {error}
               </p>
-            ) : results.length ? (
-              <ul id={listboxId} role="listbox" aria-label="Course suggestions">
-                {results.map((course, index) => {
-                  const difficulty = getDifficultyLabel(course.difficulty);
-                  return (
-                    <li key={course.id}>
-                      <button
-                        type="button"
-                        role="option"
-                        id={`${listboxId}-option-${index}`}
-                        aria-selected={activeIndex === index}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => selectCourse(course)}
-                        onMouseEnter={() => setActiveIndex(index)}
-                        className="w-full rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-muted"
-                        style={{
-                          backgroundColor:
-                            activeIndex === index
-                              ? 'color-mix(in srgb, var(--brand-blue) 12%, var(--surface-elevated))'
-                              : undefined,
-                        }}
-                      >
-                        <span className="block truncate text-sm font-semibold">
-                          {course.title}
-                        </span>
-                        <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                          {course.category_name && (
-                            <span className="rounded-full border border-border px-2 py-0.5 text-[11px]">
-                              {course.category_name}
-                            </span>
-                          )}
-                          {difficulty && (
-                            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
-                              {difficulty}
-                            </span>
-                          )}
-                          <span className="truncate text-xs text-muted-foreground">
-                            {course.instructor_name}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
             ) : (
-              <p className="px-3 py-5 text-center text-sm text-muted-foreground">
-                No matching courses found
-              </p>
+              <>
+                {results.length ? (
+                  <ul id={listboxId} role="listbox" aria-label="Course suggestions">
+                    {results.map((course, index) => {
+                      const difficulty = getDifficultyLabel(course.difficulty);
+                      return (
+                        <li key={course.id}>
+                          <button
+                            type="button"
+                            role="option"
+                            id={`${listboxId}-option-${index}`}
+                            aria-selected={activeIndex === index}
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => selectCourse(course)}
+                            onMouseEnter={() => setActiveIndex(index)}
+                            className="w-full rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-muted"
+                            style={{
+                              backgroundColor:
+                                activeIndex === index
+                                  ? 'color-mix(in srgb, var(--brand-blue) 12%, var(--surface-elevated))'
+                                  : undefined,
+                            }}
+                          >
+                            <span className="block truncate text-sm font-semibold">
+                              {course.title}
+                            </span>
+                            <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                              {course.category_name && (
+                                <span className="rounded-full border border-border px-2 py-0.5 text-[11px]">
+                                  {course.category_name}
+                                </span>
+                              )}
+                              {difficulty && (
+                                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                                  {difficulty}
+                                </span>
+                              )}
+                              {course.price === 0 && (
+                                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px]">
+                                  Free
+                                </span>
+                              )}
+                              <span className="truncate text-xs text-muted-foreground">
+                                {course.instructor_name}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="px-3 py-4 text-center text-sm text-muted-foreground">
+                    No matching courses found
+                  </p>
+                )}
+                <div className="mt-1 border-t border-border p-1">
+                  <button
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => commitSearch(trimmedQuery)}
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm font-medium text-primary transition-colors hover:bg-muted"
+                  >
+                    <span className="truncate">
+                      Search all results for &ldquo;{trimmedQuery}&rdquo;
+                    </span>
+                    <Search className="ml-2 h-4 w-4 shrink-0" aria-hidden="true" />
+                  </button>
+                </div>
+              </>
             )}
           </div>
         )}

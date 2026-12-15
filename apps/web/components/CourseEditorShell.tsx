@@ -4,12 +4,12 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { COURSE_STATUS_LABELS } from "@/lib/format";
 
 const TABS = [
-    { key: "details", label: "Details", path: "/instructor/courses/$courseId" },
-    { key: "curriculum", label: "Curriculum", path: "/instructor/courses/$courseId/curriculum" },
-    { key: "assessments", label: "Quizzes", path: "/instructor/courses/$courseId/assessments" },
-    { key: "assignments", label: "Assignments", path: "/instructor/courses/$courseId/assignments" },
-    { key: "learners", label: "Learners", path: "/instructor/courses/$courseId/learners" },
-    { key: "analytics", label: "Analytics", path: "/instructor/courses/$courseId/analytics" },
+    { key: "details", label: "Details", suffix: "" },
+    { key: "curriculum", label: "Curriculum", suffix: "/curriculum" },
+    { key: "assessments", label: "Quizzes", suffix: "/assessments" },
+    { key: "assignments", label: "Assignments", suffix: "/assignments" },
+    { key: "learners", label: "Learners", suffix: "/learners" },
+    { key: "analytics", label: "Analytics", suffix: "/analytics" },
 ];
 
 export default function CourseEditorShell({ course, active, children }) {
@@ -32,17 +32,18 @@ export default function CourseEditorShell({ course, active, children }) {
                     )}
                 </div>
                 {course.review_note && ["rejected", "suspended"].includes(course.status) && (
-                    <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+                    <p className="mt-2 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
                         Reviewer note: {course.review_note}
                     </p>
                 )}
             </div>
 
-            <nav className="flex gap-1 overflow-x-auto border-b border-border/70 pb-px no-scrollbar">
+            <nav aria-label="Course editor sections" className="flex gap-1 overflow-x-auto border-b border-border/70 pb-px no-scrollbar">
                 {TABS.map((tab) => (
                     <Link
                         key={tab.key}
-                        href={tab.path.replace("$courseId", encodeURIComponent(course.id))}
+                        href={`/instructor/courses/${encodeURIComponent(course.id)}${tab.suffix}`}
+                        aria-current={active === tab.key ? "page" : undefined}
                         className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${active === tab.key
                             ? "border-primary text-primary"
                             : "border-transparent text-muted-foreground hover:text-foreground"

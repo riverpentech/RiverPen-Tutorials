@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { serverApiRequest } from "@/lib/server-api";
@@ -7,8 +8,25 @@ import RatingStars from "@/components/shared/RatingStars";
 import EnrolPanel from "@/components/EnrolPanel";
 import { toCourseDetailView } from "@/files/catalog.functions";
 import { DIFFICULTY_LABELS, formatDate, formatDuration } from "@/lib/format";
+import LoadingBlock from "@/components/shared/LoadingBlock";
+import Navbar from "@/components/home/Nav";
 
-export default async function CourseDetailPage({
+export default function CourseDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  return (
+    <>
+      <div className="page-shell px-4 pt-8 sm:px-8 lg:px-12 xl:px-16">
+        <Suspense fallback={<div className="h-24" aria-hidden="true" />}>
+          <Navbar />
+        </Suspense>
+      </div>
+      <Suspense fallback={<div className="page-shell py-10"><LoadingBlock label="Loading course details" /></div>}>
+        <CourseDetailContent params={params} />
+      </Suspense>
+    </>
+  );
+}
+
+async function CourseDetailContent({
   params,
 }: {
   params: Promise<{ slug: string }>;
@@ -143,6 +161,14 @@ export default async function CourseDetailPage({
                             <PlayCircle className="h-3.5 w-3.5 text-primary/60" />
                             <span className="flex-1">{lesson.title}</span>
                             <span className="text-xs">{lesson.duration ? `${lesson.duration} min` : ""}</span>
+                            {lesson.isFreePreview && (
+                              <Link
+                                href={`/courses/${encodeURIComponent(slug)}/preview/${encodeURIComponent(lesson.id)}`}
+                                className="rounded-full border border-primary/30 px-2 py-1 text-[10px] font-semibold text-primary hover:bg-primary/5"
+                              >
+                                Preview
+                              </Link>
+                            )}
                           </li>
                         ))}
                       </ul>

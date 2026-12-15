@@ -125,32 +125,50 @@ export class MpesaService {
     });
 
     const timestamp = this.mpesaTimestamp();
-    const stkResponse = await fetch(
-      `${this.apiBase(config)}/mpesa/stkpush/v1/processrequest`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
+    let stkResponse: Response;
+    let stkBody: unknown;
+    try {
+      stkResponse = await fetch(
+        `${this.apiBase(config)}/mpesa/stkpush/v1/processrequest`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            BusinessShortCode: config.shortcode,
+            Password: Buffer.from(
+              `${config.shortcode}${config.passkey}${timestamp}`,
+            ).toString('base64'),
+            Timestamp: timestamp,
+            TransactionType: 'CustomerPayBillOnline',
+            Amount: course.price,
+            PartyA: phoneNumber,
+            PartyB: config.shortcode,
+            PhoneNumber: phoneNumber,
+            CallBackURL: callbackUrl,
+            AccountReference: course.id.slice(0, 12),
+            TransactionDesc: `Course ${course.title}`.slice(0, 20),
+          }),
         },
-        body: JSON.stringify({
-          BusinessShortCode: config.shortcode,
-          Password: Buffer.from(
-            `${config.shortcode}${config.passkey}${timestamp}`,
-          ).toString('base64'),
-          Timestamp: timestamp,
-          TransactionType: 'CustomerPayBillOnline',
-          Amount: course.price,
-          PartyA: phoneNumber,
-          PartyB: config.shortcode,
-          PhoneNumber: phoneNumber,
-          CallBackURL: callbackUrl,
-          AccountReference: course.id.slice(0, 12),
-          TransactionDesc: `Course ${course.title}`.slice(0, 20),
-        }),
-      },
-    );
-    const stkBody: unknown = await stkResponse.json().catch(() => null);
+      );
+      stkBody = await stkResponse.json().catch(() => null);
+    } catch (error) {
+      this.logger.warn(
+        `M-Pesa STK request failed before a response: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      await this.database.orm.public.Payment.where({
+        id: payment.id,
+        status: 'PENDING',
+      }).update({
+        status: 'FAILED',
+        resultDescription: 'M-Pesa request could not be completed.',
+      });
+      throw new ServiceUnavailableException(
+        'M-Pesa could not start the payment request. Please try again.',
+      );
+    }
     if (
       !stkResponse.ok ||
       !isRecord(stkBody) ||
@@ -250,7 +268,7 @@ export class MpesaService {
 
     const verified = await this.verifyStkTransaction(
       config,
-      payment.checkoutRequestId,
+      callback.checkoutRequestId,
     );
     if (!verified) {
       this.logger.warn(

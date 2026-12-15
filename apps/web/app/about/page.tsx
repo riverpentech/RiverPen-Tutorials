@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import Link from 'next/link';
-import { ArrowDownRight, ArrowRight, Asterisk, BookOpen, Compass, Layers } from 'lucide-react';
+import { ArrowRight, BookOpen, Compass, Layers } from 'lucide-react';
 import { BlurFade } from '@/components/ui/blur-fade';
 import { BorderBeam } from '@/components/ui/border-beam';
 import { NumberTicker } from '@/components/ui/number-ticker';
@@ -75,8 +76,10 @@ function Pillar({ number, title, text, icon }: PillarProps) {
 
 export default function AboutPage() {
   return (
-    <main className="dark min-h-screen w-full overflow-x-hidden bg-background text-[var(--foreground)] font-sans selection:bg-[var(--brand-blue)] selection:text-white">
-      <Navbar />
+    <main className="min-h-screen w-full overflow-x-hidden bg-background text-[var(--foreground)] font-sans selection:bg-[var(--brand-blue)] selection:text-white">
+      <Suspense fallback={<div className="h-24" aria-hidden="true" />}>
+        <Navbar />
+      </Suspense>
 
       <section
         className="relative mx-auto flex min-h-[82vh] w-full max-w-[1600px] flex-col justify-between px-6 py-16 sm:px-10 lg:px-16 xl:px-24"
@@ -265,7 +268,7 @@ export default function AboutPage() {
 
           <Link
             href="/dashboard"
-            className="group inline-flex w-fit items-center gap-3 rounded-[var(--radius-pill)] bg-[var(--brand-blue)] px-8 py-4 text-base font-semibold text-white shadow-[var(--glow-blue)] transition-all hover:bg-[var(--brand-blue-soft)]"
+            className="group inline-flex w-fit items-center gap-3 rounded-[var(--radius-pill)] bg-[var(--brand-blue)] px-8 py-4 text-base font-semibold text-[var(--primary-foreground)] shadow-[var(--glow-blue)] transition-all hover:bg-[var(--brand-blue-soft)]"
           >
             Explore Tutorials
             <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" />

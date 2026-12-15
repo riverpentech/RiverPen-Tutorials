@@ -34,10 +34,9 @@ function shuffleArray<T>(items: T[]): T[] {
   return copy;
 }
 
-function normalizeText(value: unknown): string {
-  return String(value ?? '')
-    .trim()
-    .toLowerCase();
+function normalizeText(value: string | boolean | null | undefined): string {
+  if (value === null || value === undefined) return '';
+  return (typeof value === 'boolean' ? String(value) : value).trim().toLowerCase();
 }
 
 function gradeQuestion(

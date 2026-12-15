@@ -85,4 +85,4 @@ export function Field({
 
 /** Primary action styling (brand blue with a glow on hover). */
 export const primaryButtonClass =
-  "h-11 w-full bg-brand-blue text-white transition-shadow hover:bg-brand-blue-soft hover:shadow-[var(--glow-blue)] focus-visible:ring-brand-blue/50";
+  "h-11 w-full bg-brand-blue text-primary-foreground transition-shadow hover:bg-brand-blue-soft hover:shadow-[var(--glow-blue)] focus-visible:ring-brand-blue/50";

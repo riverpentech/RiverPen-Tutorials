@@ -5,10 +5,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import CourseCard from "@/components/CourseCard";
 import { Button } from "@/components/ui/button";
-import { listCategories, listCourses } from "@/files/catalog.functions";
-import { useServerQuery } from "@/lib/legacy-api-compat";
+import { listCourses } from "@/files/catalog.functions";
+import type { ApiRow } from "@/files/api-shapes";
+import { useClientQuery } from "@/lib/client-data-hooks";
 import { DIFFICULTY_LABELS } from "@/lib/format";
 import LoadingBlock from "@/components/shared/LoadingBlock";
+import QueryState from "@/components/shared/QueryState";
 import { RSearch } from "@/components/Search";
 import { Meteors } from "@/components/ui/meteors";
 
@@ -178,7 +180,23 @@ function MobileFilters({
 /* ------------------------------------------------------------------ */
 /*  Client Catalog                                                     */
 /* ------------------------------------------------------------------ */
-export function CoursesClient() {
+type CatalogSearch = {
+  q: string;
+  category: string;
+  difficulty: string;
+  price: string;
+  rating: string;
+};
+
+export function CoursesClient({
+  initialCourses,
+  initialCategories,
+  initialSearch,
+}: {
+  initialCourses: ApiRow;
+  initialCategories: ApiRow[];
+  initialSearch: CatalogSearch;
+}) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const search = {
@@ -193,15 +211,21 @@ export function CoursesClient() {
     minRating: search.rating ? Number(search.rating) : undefined,
     limit: 24,
   };
-  const { data: courses, isLoading } = useServerQuery(
+  const matchesInitialQuery =
+    JSON.stringify(query) ===
+    JSON.stringify({
+      ...initialSearch,
+      minRating: initialSearch.rating ? Number(initialSearch.rating) : undefined,
+      limit: 24,
+    });
+  const { data: queriedCourses, isLoading, error: queryError, refetch } = useClientQuery(
     listCourses,
     ["catalog-courses", query],
     query,
+    { enabled: !matchesInitialQuery },
   );
-  const { data: categories = [] } = useServerQuery(
-    listCategories,
-    ["catalog-categories"],
-  );
+  const courses = queriedCourses ?? (matchesInitialQuery ? initialCourses : undefined);
+  const categories = initialCategories;
 
   const update = (patch: Patch, replace = false) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -270,8 +294,8 @@ export function CoursesClient() {
 
         <RSearch
           defaultValue={search.q}
-          onSearch={(value) => update({ q: value || undefined }, true)}
           onSubmit={(value) => update({ q: value || undefined })}
+          onClear={() => update({ q: undefined }, true)}
           placeholder="Search courses, skills, or topics..."
           idleTitle="Search the catalog by course, subject, or instructor."
           typingTitle="Open any course to read the full curriculum before you enrol."
@@ -379,6 +403,17 @@ export function CoursesClient() {
 
             {isLoading ? (
               <div className="mt-6"><LoadingBlock label="Loading courses" /></div>
+            ) : queryError && !courses?.items?.length ? (
+              <div className="mt-6">
+                <QueryState
+                  isEmpty
+                  error={queryError}
+                  onRetry={() => void refetch().catch(() => undefined)}
+                  errorTitle="Courses could not be loaded"
+                >
+                  {null}
+                </QueryState>
+              </div>
             ) : !courses?.items?.length ? (
               <div className="mt-6 rounded-xl border border-dashed border-border p-12 text-center">
                 <p className="font-heading text-lg font-bold">No courses match those filters</p>

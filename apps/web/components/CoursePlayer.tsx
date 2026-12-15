@@ -1,20 +1,26 @@
 "use client";
 
-import { useServerQuery, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
+import { useClientQuery, useMutation, useQueryClient } from "@/lib/client-data-hooks";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, CheckCircle2, ListChecks, Lock, NotebookPen } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/notifications";
 import { getLearningSession, saveLessonPosition, setLessonCompletion } from "@/files/learning.functions";
 import CourseOutline from "@/components/CourseOutline";
 import LessonBody from "@/components/LessonBody";
 import LessonResources from "@/components/LessonResources";
 import LessonDiscussion from "@/components/LessonDiscussion";
 import LoadingBlock from "@/components/shared/LoadingBlock";
+import EmptyState from "@/components/shared/EmptyState";
+import QueryState from "@/components/shared/QueryState";
 import { Button } from "@/components/ui/button";
+import { useState } from "react";
 
 export default function CoursePlayer({ courseId, lessonId }) {
     const queryClient = useQueryClient();
-    const { data, isLoading } = useServerQuery(getLearningSession, ["learning", courseId, lessonId || "start"], {
+    const router = useRouter();
+    const [completionFeedback, setCompletionFeedback] = useState<{ lessonId: string; message: string; error: boolean } | null>(null);
+    const { data, isLoading, error, refetch } = useClientQuery(getLearningSession, ["learning", courseId, lessonId || "start"], {
         courseId,
         ...(lessonId ? { lessonId } : {}),
     });
@@ -24,13 +30,35 @@ export default function CoursePlayer({ courseId, lessonId }) {
 
     const completion = useMutation({
         mutationFn: (payload) => complete({ data: payload }),
-        onSuccess: (result) => {
-            toast.success(result.finished ? "Course complete — well done." : "Lesson marked complete.");
+        onSuccess: (result, payload) => {
+            const message = result.finished ? "Course complete — well done." : payload.completed ? "Lesson marked complete." : "Lesson marked as not complete.";
+            setCompletionFeedback({ lessonId: payload.lessonId, message, error: false });
+            if (result.finished) {
+                toast.success("Course complete — well done!", {
+                    description: "Every lesson is finished. Your certificate of completion is on your dashboard.",
+                    duration: 6000,
+                });
+            } else if (payload.completed && data?.nextLessonId) {
+                const nextLessonId = data.nextLessonId;
+                toast.success(message, {
+                    duration: 6000,
+                    action: {
+                        label: "Next lesson",
+                        onClick: () => router.push(`/learn/${encodeURIComponent(courseId)}/${encodeURIComponent(nextLessonId)}`),
+                    },
+                });
+            } else {
+                toast.success(message);
+            }
             queryClient.invalidateQueries({ queryKey: ["learning", courseId] });
             queryClient.invalidateQueries({ queryKey: ["learner-dashboard"] });
             queryClient.invalidateQueries({ queryKey: ["my-enrolments"] });
         },
-        onError: (error) => toast.error(error?.message || "Progress could not be saved."),
+        onError: (error, payload) => {
+            const message = error?.message || "Progress could not be saved.";
+            setCompletionFeedback({ lessonId: payload.lessonId, message, error: true });
+            toast.error(message);
+        },
     });
 
     const position = useMutation({
@@ -38,7 +66,30 @@ export default function CoursePlayer({ courseId, lessonId }) {
     });
 
     if (isLoading) return <LoadingBlock label="Opening your course" />;
-    if (!data) return null;
+    if (!data) {
+        return (
+            <QueryState
+                isEmpty
+                error={error}
+                onRetry={() => void refetch().catch(() => undefined)}
+                errorTitle="This course could not be opened"
+                errorDescription="The learning service did not return your course session. Check your connection and try again."
+                empty={
+                    <EmptyState
+                        title="Course unavailable"
+                        description="This course could not be found, or you do not have access to it yet."
+                        action={
+                            <Button asChild variant="outline">
+                                <Link href="/my-courses">Back to my courses</Link>
+                            </Button>
+                        }
+                    />
+                }
+            >
+                {null}
+            </QueryState>
+        );
+    }
 
     const { course, lesson, sections, progress, enrolment, preview } = data;
 
@@ -54,7 +105,7 @@ export default function CoursePlayer({ courseId, lessonId }) {
                 </div>
                 <div className="flex items-center gap-2">
                     {enrolment?.status === "completed" && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs font-semibold text-success">
                             <CheckCircle2 className="h-3.5 w-3.5" /> Completed
                         </span>
                     )}
@@ -62,7 +113,7 @@ export default function CoursePlayer({ courseId, lessonId }) {
             </div>
 
             {preview && (
-                <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                <div className="flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
                     <Lock className="h-4 w-4" /> Instructor preview — progress is not recorded in preview mode.
                 </div>
             )}
@@ -87,7 +138,8 @@ export default function CoursePlayer({ courseId, lessonId }) {
                         </div>
 
                         {!preview && lesson && (
-                            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
+                            <div className="mt-6 border-t border-border/70 pt-4">
+                              <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex gap-2">
                                     {data.previousLessonId && (
                                         <Button asChild size="sm" variant="outline">
@@ -113,8 +165,12 @@ export default function CoursePlayer({ courseId, lessonId }) {
                                     }
                                 >
                                     <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
-                                    {lesson.completed ? "Mark as not complete" : "Mark lesson complete"}
+                                    {completion.isPending ? "Saving progress…" : lesson.completed ? "Mark as not complete" : "Mark lesson complete"}
                                 </Button>
+                              </div>
+                              <p className={`mt-3 text-sm ${completionFeedback?.lessonId === lesson.id && completionFeedback.error ? "text-danger" : "text-muted-foreground"}`} role="status" aria-live="polite">
+                                  {completionFeedback?.lessonId === lesson.id ? completionFeedback.message : lesson.completed ? "This lesson is complete." : "Mark this lesson complete when you’re ready."}
+                              </p>
                             </div>
                         )}
                     </div>

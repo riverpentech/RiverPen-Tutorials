@@ -3,9 +3,9 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Star } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/notifications";
 
-import { submitCourseReviewAction } from "@/app/(protected)/my-courses/actions";
+import { apiPost } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,17 +39,11 @@ export default function ReviewDialog({
   function handleSubmit() {
     startTransition(async () => {
       try {
-        const result = await submitCourseReviewAction({
-          courseId,
+        await apiPost(`learning/courses/${encodeURIComponent(courseId)}/reviews`, {
           rating,
-          title,
-          body,
+          title: title.trim() || undefined,
+          body: body.trim() || undefined,
         });
-
-        if ("message" in result) {
-          toast.error(result.message);
-          return;
-        }
 
         toast.success("Thanks — your review is published.");
         setOpen(false);

@@ -1,9 +1,9 @@
 "use client";
 
-import { useServerQuery, useServerFn, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
+import { useClientQuery, useMutation, useQueryClient } from "@/lib/client-data-hooks";
 import { useState } from "react";
 import { MessageSquare } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/notifications";
 import { createDiscussionPost, listDiscussion } from "@/files/engagement.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,8 +13,8 @@ export default function LessonDiscussion({ courseId, lessonId }) {
     const [body, setBody] = useState("");
     const [replyTo, setReplyTo] = useState(null);
     const [replyBody, setReplyBody] = useState("");
-    const { data, isLoading } = useServerQuery(listDiscussion, ["discussion", courseId, lessonId], { courseId, lessonId });
-    const create = useServerFn(createDiscussionPost);
+    const { data, isLoading, error, refetch } = useClientQuery(listDiscussion, ["discussion", courseId, lessonId], { courseId, lessonId });
+    const create = createDiscussionPost;
     const queryClient = useQueryClient();
 
     const mutation = useMutation({
@@ -53,7 +53,18 @@ export default function LessonDiscussion({ courseId, lessonId }) {
             </div>
 
             <div className="mt-6 space-y-4">
-                {isLoading ? (
+                {error && !data?.length ? (
+                    <p className="text-sm text-muted-foreground" role="alert">
+                        The discussion could not be loaded.{" "}
+                        <button
+                            type="button"
+                            onClick={() => void refetch().catch(() => undefined)}
+                            className="font-semibold text-primary hover:underline"
+                        >
+                            Try again
+                        </button>
+                    </p>
+                ) : isLoading ? (
                     <p className="text-sm text-muted-foreground">Loading discussion…</p>
                 ) : !data?.length ? (
                     <p className="text-sm text-muted-foreground">No questions yet — yours would be the first.</p>

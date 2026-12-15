@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Loader2, Upload } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/notifications";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

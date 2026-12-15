@@ -1,4 +1,12 @@
-import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
 import { CatalogService } from './catalog.service.js';
 
@@ -6,7 +14,16 @@ import { CatalogService } from './catalog.service.js';
 export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
 
+  @Get('courses/suggestions')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  courseSuggestions(@Query('q') q?: string) {
+    return this.catalog.courseSuggestions(q);
+  }
+
   @Get('courses')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   listCourses(
     @Query('q') q?: string,
     @Query('category') category?: string,
@@ -41,6 +58,18 @@ export class CatalogController {
       throw new NotFoundException('Course not found.');
     }
     return course;
+  }
+
+  @Get('courses/:slug/lessons/:lessonId/preview')
+  async getFreePreviewLesson(
+    @Param('slug') slug: string,
+    @Param('lessonId') lessonId: string,
+  ) {
+    const lesson = await this.catalog.getFreePreviewLesson(slug, lessonId);
+    if (!lesson) {
+      throw new NotFoundException('Preview lesson not found.');
+    }
+    return lesson;
   }
 
   @Get('instructors')

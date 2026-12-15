@@ -37,10 +37,7 @@ export function getCourseAccess(input: unknown) {
   return apiGet(`learning/courses/${encodeURIComponent(data.courseId)}/access`);
 }
 
-export function listEnrolments(input: unknown = {}) {
-  const data = unwrap(input) as Record<string, string | number | undefined>;
-  return apiGet<ApiRow[]>("admin/enrolments", data).then((items) =>
-    mapApiRows(items, (item) => {
+export function toAdminEnrolment(item: ApiRow): ApiRow {
       const course = item.course as ApiRow | null | undefined;
       const learner = item.learner as ApiRow | null | undefined;
       return ({
@@ -53,8 +50,11 @@ export function listEnrolments(input: unknown = {}) {
       enrolled_at: item.enrolledAt,
       progress_percent: item.progressPercent,
     });
-    }),
-  );
+}
+
+export function listEnrolments(input: unknown = {}) {
+  const data = unwrap(input) as Record<string, string | number | undefined>;
+  return apiGet<ApiRow[]>("admin/enrolments", data).then((items) => mapApiRows(items, toAdminEnrolment));
 }
 
 export function setEnrolmentStatus(input: unknown) {

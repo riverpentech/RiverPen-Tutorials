@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { getCurrentUser } from "@/lib/server-auth";
 
+export const instant = false;
+
 async function ProtectedContent({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
 

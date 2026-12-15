@@ -1,12 +1,13 @@
 import { apiDelete, apiGet, apiPost } from "@/lib/api-client";
 import { mapApiRows, type ApiRow } from "@/files/api-shapes";
+import { SubmitAssignmentSchema } from "@riverpen/contracts";
 
 const unwrap = (input: unknown) =>
   input && typeof input === "object" && "data" in input
     ? (input as { data: unknown }).data
     : input;
 
-function toAssignmentView(item: ApiRow) {
+export function toAssignmentView(item: ApiRow): ApiRow {
   const submission = (item.latest ?? item.submission ?? null) as ApiRow | null;
   const course = item.course as ApiRow | null | undefined;
   const latest = submission
@@ -16,6 +17,7 @@ function toAssignmentView(item: ApiRow) {
         submitted_at: submission.submittedAt,
         file_uri: submission.fileUri,
         file_name: submission.fileName,
+        graded_at: submission.gradedAt,
       }
     : null;
   return {
@@ -27,6 +29,7 @@ function toAssignmentView(item: ApiRow) {
     allowed_file_types: Array.isArray(item.allowedFileTypes) ? item.allowedFileTypes.join(", ") : "",
     course_title: course?.title ?? "",
     latest,
+    graded: Boolean(latest?.graded_at),
     mySubmissions: latest ? [latest] : [],
   };
 }
@@ -40,11 +43,12 @@ export function getCourseAssignments(input: unknown) {
 
 export function submitAssignment(input: unknown) {
   const data = unwrap(input) as { assignmentId: string } & Record<string, unknown>;
-  return apiPost(`assignments/${encodeURIComponent(data.assignmentId)}/submit`, {
+  const submission = SubmitAssignmentSchema.parse({
     fileUri: data.file_uri ?? data.fileUri,
     fileName: data.file_name ?? data.fileName,
     note: data.note,
   });
+  return apiPost(`assignments/${encodeURIComponent(data.assignmentId)}/submit`, submission);
 }
 
 export function getMyAssignments() {
@@ -99,10 +103,7 @@ export function deleteAssignment(input: unknown) {
   return apiDelete(`instructor/assignments/${encodeURIComponent(data.assignmentId)}`);
 }
 
-export function listSubmissionsForGrading(input: unknown = {}) {
-  const data = unwrap(input) as Record<string, string | undefined>;
-  return apiGet<ApiRow[]>("instructor/grading/submissions", data).then((items) =>
-    mapApiRows(items, (item) => {
+export function toGradingSubmissionView(item: ApiRow): ApiRow {
       const learner = item.learner as ApiRow | null | undefined;
       const assignment = item.assignment as ApiRow | null | undefined;
       const course = item.course as ApiRow | null | undefined;
@@ -117,8 +118,13 @@ export function listSubmissionsForGrading(input: unknown = {}) {
         ? { ...assignment, max_marks: assignment.maxMarks }
         : null,
       course_title: course?.title ?? "",
-    });
-  }),
+  });
+}
+
+export function listSubmissionsForGrading(input: unknown = {}) {
+  const data = unwrap(input) as Record<string, string | undefined>;
+  return apiGet<ApiRow[]>("instructor/grading/submissions", data).then((items) =>
+    mapApiRows(items, toGradingSubmissionView),
   );
 }
 

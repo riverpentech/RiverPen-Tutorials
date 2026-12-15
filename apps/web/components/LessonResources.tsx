@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Download, Loader2, Paperclip } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/notifications";
 import { Button } from "@/components/ui/button";
 
 export default function LessonResources({ resources }) {

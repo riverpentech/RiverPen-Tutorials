@@ -6,6 +6,7 @@ import { DatabaseModule } from './database/db.module.js';
 import { HealthModule } from './health/health.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
 import { LearningModule } from './learning/learning.module.js';
 import { PaymentModule } from './payments/payment.module.js';
 import { FilesModule } from './files/files.module.js';
@@ -15,6 +16,7 @@ import { AssignmentsModule } from './assignments/assignments.module.js';
 import { EngagementModule } from './engagement/engagement.module.js';
 import { InstructorsModule } from './instructors/instructors.module.js';
 import { AdminModule } from './admin/admin.module.js';
+import { CookieOriginGuard } from './common/guards/cookie-origin.guard.js';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -52,6 +54,9 @@ import { AdminModule } from './admin/admin.module.js';
     ]),
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    { provide: APP_GUARD, useClass: CookieOriginGuard },
+  ],
 })
 export class AppModule {}

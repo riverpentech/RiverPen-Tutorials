@@ -1,5 +1,6 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api-client";
 import { ApiRow } from "@/files/api-shapes";
+import { CourseDraftInputSchema } from "@riverpen/contracts";
 
 const unwrap = (input: unknown) =>
   input && typeof input === "object" && "data" in input
@@ -41,10 +42,10 @@ function editorPayload(input: unknown) {
 
 export function getMyCourses() { return apiGet("instructor/courses"); }
 export function getInstructorDashboard() { return apiGet("instructor/dashboard"); }
-export function createCourse(input: unknown) { return apiPost("instructor/courses", editorPayload(input)); }
+export function createCourse(input: unknown) { return apiPost("instructor/courses", CourseDraftInputSchema.parse(editorPayload(input))); }
 export function updateCourseDetails(input: unknown) {
   const data = unwrap(input) as { courseId: string };
-  return apiPatch(`instructor/courses/${encodeURIComponent(data.courseId)}`, editorPayload(data));
+  return apiPatch(`instructor/courses/${encodeURIComponent(data.courseId)}`, CourseDraftInputSchema.partial().parse(editorPayload(data)));
 }
 export function submitCourseForReview(input: unknown) {
   const data = unwrap(input) as { courseId: string };
@@ -70,6 +71,12 @@ export function deleteSection(input: unknown) {
   const data = unwrap(input) as { courseId: string; sectionId: string };
   return apiDelete(`instructor/courses/${encodeURIComponent(data.courseId)}/sections/${encodeURIComponent(data.sectionId)}`);
 }
+export function reorderSections(input: unknown) {
+  const data = unwrap(input) as { courseId: string; ids: string[] };
+  return apiPatch(`instructor/courses/${encodeURIComponent(data.courseId)}/sections/order`, {
+    ids: data.ids,
+  });
+}
 export function saveLesson(input: unknown) {
   const data = unwrap(input) as { courseId: string };
   return apiPost(`instructor/courses/${encodeURIComponent(data.courseId)}/lessons`, editorPayload(data));
@@ -77,6 +84,13 @@ export function saveLesson(input: unknown) {
 export function deleteLesson(input: unknown) {
   const data = unwrap(input) as { courseId: string; lessonId: string };
   return apiDelete(`instructor/courses/${encodeURIComponent(data.courseId)}/lessons/${encodeURIComponent(data.lessonId)}`);
+}
+export function reorderLessons(input: unknown) {
+  const data = unwrap(input) as { courseId: string; sectionId: string; ids: string[] };
+  return apiPatch(
+    `instructor/courses/${encodeURIComponent(data.courseId)}/sections/${encodeURIComponent(data.sectionId)}/lessons/order`,
+    { ids: data.ids },
+  );
 }
 export function deleteCourse(input: unknown) {
   const data = unwrap(input) as { courseId: string };

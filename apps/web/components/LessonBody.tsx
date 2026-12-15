@@ -1,10 +1,118 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { ExternalLink, FileText } from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
+import Image from "next/image";
+import { ExternalLink, FileText, Presentation } from "lucide-react";
 
-/** Renders a lesson by content type. Text is rendered as plain paragraphs. */
-export default function LessonBody({ lesson, onPosition }) {
+type Lesson = {
+    id: string;
+    title: string;
+    type: string;
+    content?: string | null;
+    media_url?: string | null;
+    external_url?: string | null;
+    lastPosition?: number;
+};
+
+const INLINE_PATTERN = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g;
+
+function renderInline(text: string): ReactNode[] {
+    return text.split(INLINE_PATTERN).map((part, index) => {
+        if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+            return <strong key={index} className="font-semibold text-foreground">{part.slice(2, -2)}</strong>;
+        }
+        const link = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+        if (link) {
+            const href = link[2];
+            const external = /^https?:\/\//i.test(href);
+            return (
+                <a
+                    key={index}
+                    href={href}
+                    {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                    className="font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
+                >
+                    {link[1]}
+                </a>
+            );
+        }
+        return part;
+    });
+}
+
+function renderBlocks(content: string): ReactNode[] {
+    const lines = content.split("\n");
+    const blocks: ReactNode[] = [];
+    let list: { ordered: boolean; items: string[] } | null = null;
+
+    const flushList = () => {
+        if (!list) return;
+        const items = list.items.map((item, i) => <li key={i}>{renderInline(item)}</li>);
+        blocks.push(
+            list.ordered ? (
+                <ol key={blocks.length} className="list-decimal space-y-1.5 pl-6 marker:text-muted-foreground">
+                    {items}
+                </ol>
+            ) : (
+                <ul key={blocks.length} className="list-disc space-y-1.5 pl-6 marker:text-primary/60">
+                    {items}
+                </ul>
+            ),
+        );
+        list = null;
+    };
+
+    lines.forEach((raw, index) => {
+        const line = raw.trimEnd();
+        const trimmed = line.trim();
+
+        const heading = trimmed.match(/^(#{1,3})\s+(.*)$/);
+        if (heading) {
+            flushList();
+            const level = heading[1].length;
+            const cls =
+                level === 1
+                    ? "text-xl font-bold tracking-tight"
+                    : level === 2
+                      ? "text-lg font-bold"
+                      : "text-base font-semibold";
+            const Tag = level === 1 ? "h3" : level === 2 ? "h4" : "h5";
+            blocks.push(<Tag key={index} className={cls}>{renderInline(heading[2])}</Tag>);
+            return;
+        }
+
+        const bullet = trimmed.match(/^[-*]\s+(.*)$/);
+        if (bullet) {
+            if (!list || list.ordered) {
+                flushList();
+                list = { ordered: false, items: [] };
+            }
+            list.items.push(bullet[1]);
+            return;
+        }
+
+        const numbered = trimmed.match(/^\d+[.)]\s+(.*)$/);
+        if (numbered) {
+            if (!list || !list.ordered) {
+                flushList();
+                list = { ordered: true, items: [] };
+            }
+            list.items.push(numbered[1]);
+            return;
+        }
+
+        flushList();
+        if (trimmed) {
+            blocks.push(<p key={index}>{renderInline(trimmed)}</p>);
+        }
+    });
+    flushList();
+
+    return blocks;
+}
+
+/** Renders a lesson by content type, including lightweight rich text. */
+export default function LessonBody({ lesson, onPosition }: { lesson?: Lesson | null; onPosition?: ((seconds: number) => void) | null }) {
     const lastSaved = useRef(0);
 
     useEffect(() => {
@@ -19,7 +127,7 @@ export default function LessonBody({ lesson, onPosition }) {
         );
     }
 
-    const trackTime = (event) => {
+    const trackTime = (event: React.SyntheticEvent<HTMLMediaElement>) => {
         const seconds = Math.floor(event.currentTarget.currentTime || 0);
         if (!onPosition) return;
         if (seconds - lastSaved.current < 20) return;
@@ -27,9 +135,9 @@ export default function LessonBody({ lesson, onPosition }) {
         onPosition(seconds);
     };
 
-    const restore = (event) => {
-        if (lesson.lastPosition > 0 && event.currentTarget.currentTime < 1) {
-            event.currentTarget.currentTime = lesson.lastPosition;
+    const restore = (event: React.SyntheticEvent<HTMLMediaElement>) => {
+        if ((lesson.lastPosition ?? 0) > 0 && event.currentTarget.currentTime < 1) {
+            event.currentTarget.currentTime = lesson.lastPosition ?? 0;
         }
     };
 
@@ -52,7 +160,7 @@ export default function LessonBody({ lesson, onPosition }) {
             )}
 
             {lesson.type === "image" && lesson.media_url && (
-                <img src={lesson.media_url} alt={lesson.title} className="w-full rounded-xl border border-border/70" />
+                <Image src={lesson.media_url} alt={lesson.title} width={1280} height={720} unoptimized className="h-auto w-full rounded-xl border border-border/70" />
             )}
 
             {lesson.type === "pdf" && lesson.media_url && (
@@ -79,16 +187,21 @@ export default function LessonBody({ lesson, onPosition }) {
                     rel="noopener noreferrer"
                     className="flex items-center justify-between rounded-xl border border-border/70 bg-card p-5 hover:border-primary/40"
                 >
-                    <span className="text-sm font-semibold">Open the linked resource</span>
-                    <ExternalLink className="h-4 w-4 text-primary" />
+                    <span className="flex items-center gap-2.5 text-sm font-semibold">
+                        {lesson.type === "presentation" ? (
+                            <Presentation className="h-4 w-4 text-primary" />
+                        ) : (
+                            <ExternalLink className="h-4 w-4 text-primary" />
+                        )}
+                        {lesson.type === "presentation" ? "Open the presentation" : "Open the linked resource"}
+                    </span>
+                    <ExternalLink className="h-4 w-4 text-muted-foreground" />
                 </a>
             )}
 
             {lesson.content && (
-                <div className="space-y-3 text-[15px] leading-relaxed text-foreground/90">
-                    {lesson.content.split("\n").filter((line) => line.trim()).map((line, index) => (
-                        <p key={index}>{line}</p>
-                    ))}
+                <div className="space-y-3 text-[15px] leading-relaxed text-foreground/90 [&_h3]:mt-2 [&_h4]:mt-2 [&_h5]:mt-1">
+                    {renderBlocks(lesson.content)}
                 </div>
             )}
 

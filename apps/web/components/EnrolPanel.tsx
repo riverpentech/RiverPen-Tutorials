@@ -1,12 +1,13 @@
 "use client";
 
-import { useServerQuery, useServerFn, useMutation, useQueryClient } from "@/lib/legacy-api-compat";
+import { useClientQuery, useMutation, useQueryClient } from "@/lib/client-data-hooks";
 import { useState } from "react";
 import { CheckCircle2, CreditCard, LogIn, PlayCircle } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/notifications";
 import { enrolInFreeCourse, getCourseAccess } from "@/files/enrolment.functions";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { useAuth } from "@/lib/auth-context";
 import MpesaCheckoutDialog from "@/components/MpesaCheckoutDialog";
 import { Button } from "@/components/ui/button";
@@ -17,9 +18,9 @@ export default function EnrolPanel({ course }) {
     const [checkoutOpen, setCheckoutOpen] = useState(false);
     const router = useRouter();
     const queryClient = useQueryClient();
-    const enrol = useServerFn(enrolInFreeCourse);
+    const enrol = enrolInFreeCourse;
 
-    const { data: access, isLoading } = useServerQuery(
+    const { data: access, isLoading, error: accessError } = useClientQuery(
         getCourseAccess,
         ["course-access", course.id],
         { courseId: course.id },
@@ -42,7 +43,7 @@ export default function EnrolPanel({ course }) {
     return (
         <div className="surface overflow-hidden shadow-[0_24px_60px_-32px_rgba(15,30,61,0.35)]">
             {course.thumbnail_url && (
-                <img src={course.thumbnail_url} alt="" className="aspect-[16/10] w-full object-cover" />
+                <Image src={course.thumbnail_url} alt="" width={800} height={500} unoptimized className="aspect-[16/10] w-full object-cover" />
             )}
             <div className="p-6">
                 <p className="font-heading text-[26px] font-bold">{formatPrice(price, course.currency)}</p>
@@ -77,12 +78,17 @@ export default function EnrolPanel({ course }) {
                 )}
 
                 {access?.enrolled && (
-                    <p className="mt-3 flex items-center gap-1.5 text-xs text-emerald-600">
+                    <p className="mt-3 flex items-center gap-1.5 text-xs text-success">
                         <CheckCircle2 className="h-3.5 w-3.5" /> You have access to this course
                     </p>
                 )}
+                {accessError && !access && (
+                    <p className="mt-3 text-xs text-warning" role="status">
+                        We could not verify your enrolment status — enrolling again is safe; the platform prevents duplicates.
+                    </p>
+                )}
                 {access?.pending && (
-                    <p className="mt-3 text-xs text-amber-700">
+                    <p className="mt-3 text-xs text-warning">
                         Payment pending — access activates once Safaricom confirms your M-Pesa transaction.
                     </p>
                 )}

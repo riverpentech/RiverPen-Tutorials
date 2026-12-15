@@ -17,6 +17,7 @@ import { RolesGuard } from '../auth/roles.guard.js';
 import {
   EditorCreateCourseDto,
   EditorUpdateCourseDto,
+  ReorderItemsDto,
   SaveLessonDto,
   SaveSectionDto,
 } from './dto/course-editor.dto.js';
@@ -113,6 +114,15 @@ export class CourseEditorController {
     return this.editor.deleteSection(user, courseId, sectionId);
   }
 
+  @Patch('courses/:courseId/sections/order')
+  reorderSections(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('courseId') courseId: string,
+    @Body() input: ReorderItemsDto,
+  ) {
+    return this.editor.reorderSections(user, courseId, input.ids);
+  }
+
   @Post('courses/:courseId/lessons')
   saveLesson(
     @CurrentUser() user: AuthenticatedUser,
@@ -129,5 +139,15 @@ export class CourseEditorController {
     @Param('lessonId') lessonId: string,
   ) {
     return this.editor.deleteLesson(user, courseId, lessonId);
+  }
+
+  @Patch('courses/:courseId/sections/:sectionId/lessons/order')
+  reorderLessons(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('courseId') courseId: string,
+    @Param('sectionId') sectionId: string,
+    @Body() input: ReorderItemsDto,
+  ) {
+    return this.editor.reorderLessons(user, courseId, sectionId, input.ids);
   }
 }

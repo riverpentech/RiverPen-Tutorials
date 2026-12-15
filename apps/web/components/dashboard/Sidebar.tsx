@@ -13,7 +13,6 @@ import {
   History,
   LayoutDashboard,
   ListChecks,
-  MessagesSquare,
   Receipt,
   Settings,
   ShieldCheck,
@@ -73,10 +72,6 @@ export const adminNav: NavItem[] = [
   { label: "Settings", to: "/admin/settings", icon: Settings },
 ];
 
-export const learnerExtras: NavItem[] = [
-  { label: "Discussions", to: "/my-courses", icon: MessagesSquare },
-];
-
 function NavSection({
   title,
   items,
@@ -132,13 +127,18 @@ function SidebarView({
   const isAdmin = user?.role === "ADMIN";
   const isInstructor = user?.role === "INSTRUCTOR" || isAdmin;
 
+  function closeMenu() {
+    onClose();
+    document.getElementById("dashboard-menu-toggle")?.focus();
+  }
+
   return (
     <>
       {open && (
         <button
           type="button"
           aria-label="Close navigation menu"
-          onClick={onClose}
+          onClick={closeMenu}
           className="fixed inset-x-0 bottom-0 top-14 z-40 bg-black/40 backdrop-blur-sm lg:hidden"
         />
       )}
@@ -146,8 +146,8 @@ function SidebarView({
         id="dashboard-sidebar"
         aria-label="Dashboard navigation"
         className={cn(
-          "fixed bottom-0 left-0 top-14 z-50 w-[248px] overflow-y-auto border-r border-border bg-background px-4 py-5 transition-transform duration-200 lg:inset-y-0 lg:translate-x-0",
-          open ? "translate-x-0" : "-translate-x-full",
+          "fixed bottom-0 left-0 top-14 z-50 w-[248px] overflow-y-auto border-r border-border bg-background px-4 py-5 transition-[transform,visibility] duration-200 lg:inset-y-0 lg:visible lg:translate-x-0",
+          open ? "visible translate-x-0" : "invisible -translate-x-full",
         )}
       >
         <div className="flex items-center justify-between">
@@ -155,7 +155,7 @@ function SidebarView({
           <h2 className="text-lg font-bold ml-3 text-brand-blue">Riverpen <span className="text-brand-amber text-sm">Tutorials</span></h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={closeMenu}
             className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
             aria-label="Close navigation menu"
           >

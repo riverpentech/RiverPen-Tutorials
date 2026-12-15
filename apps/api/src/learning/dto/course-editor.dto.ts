@@ -1,5 +1,7 @@
 import {
   IsArray,
+  ArrayNotEmpty,
+  ArrayUnique,
   IsBoolean,
   IsIn,
   IsInt,
@@ -252,4 +254,12 @@ export class SaveLessonPositionDto {
   @Min(0)
   @Max(360_000)
   seconds?: number;
+}
+
+export class ReorderItemsDto {
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayUnique()
+  @IsString({ each: true })
+  ids!: string[];
 }

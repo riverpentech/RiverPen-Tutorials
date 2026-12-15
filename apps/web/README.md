@@ -1,5 +1,15 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## RiverPen UI patterns
+
+- Use the semantic colors and surface, radius, glow, and motion tokens in `app/globals.css` instead of hard-coded light-only colors. The light theme retains the cream background; `.dark` supplies corresponding dark values.
+- Use `lib/motion.ts` and `motion/react` for composed motion, and `motion-safe` utilities for optional effects. Keep content usable with reduced motion; the global stylesheet also limits CSS animation and transition durations.
+- Use `components/ui/dialog.tsx` for modal forms and `components/shared/ConfirmActionDialog.tsx` for destructive confirmations. Include a title and description, keep decisions in the dialog, and restore focus to the initiating control when managing a dialog without a trigger.
+- Use `lib/notifications.ts` for transient feedback. Keep validation errors and important instructions visible inline, and give each operation one feedback owner to avoid duplicate outcomes.
+- Use shared loading and empty-state components with route-shaped skeletons when appropriate. Distinguish a failed request from an empty result and offer a retry when recovery is possible.
+
+Browser verification remains outstanding for mobile navigation and dialogs, including keyboard focus restoration, Escape handling, focus trapping, and reduced-motion behavior. The `chrome-devtools` command was unavailable in the development environment; lint and TypeScript checks are not a substitute for these checks.
+
 ## Getting Started
 
 First, run the development server:

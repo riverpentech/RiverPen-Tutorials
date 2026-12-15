@@ -432,6 +432,48 @@ export class CourseEditorService {
     return { success: true };
   }
 
+  async reorderSections(user: AuthenticatedUser, courseId: string, ids: string[]) {
+    await this.assertCourseOwner(user, courseId);
+    const sections = await this.database.orm.public.CourseSection.select('id')
+      .where({ courseId })
+      .all();
+    this.assertExactOrder(ids, sections.map((section) => section.id), 'sections');
+    await Promise.all(ids.map((id, position) =>
+      this.database.orm.public.CourseSection.where({ id, courseId }).update({ position }),
+    ));
+    return { success: true };
+  }
+
+  async reorderLessons(
+    user: AuthenticatedUser,
+    courseId: string,
+    sectionId: string,
+    ids: string[],
+  ) {
+    await this.assertCourseOwner(user, courseId);
+    const section = await this.database.orm.public.CourseSection.select('id')
+      .where({ id: sectionId, courseId })
+      .first();
+    if (!section) throw new NotFoundException('Section not found.');
+    const lessons = await this.database.orm.public.Lesson.select('id')
+      .where({ courseId, sectionId })
+      .all();
+    this.assertExactOrder(ids, lessons.map((lesson) => lesson.id), 'lessons');
+    await Promise.all(ids.map((id, position) =>
+      this.database.orm.public.Lesson.where({ id, courseId, sectionId }).update({ position }),
+    ));
+    return { success: true };
+  }
+
+  private assertExactOrder(ids: string[], existingIds: string[], label: string) {
+    if (
+      ids.length !== existingIds.length ||
+      ids.some((id) => !existingIds.includes(id))
+    ) {
+      throw new BadRequestException(`The ${label} order must include every item exactly once.`);
+    }
+  }
+
   async saveLesson(
     user: AuthenticatedUser,
     courseId: string,

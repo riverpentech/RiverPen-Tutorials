@@ -86,7 +86,7 @@ export class PaymentsService {
 
     if (
       existingPending &&
-      Date.now() - existingPending.createdAt.getTime() < 5 * 60 * 1000
+      Date.now() - existingPending.createdAt.getTime() < 10 * 60 * 1000
     ) {
       return {
         paymentId: existingPending.id,

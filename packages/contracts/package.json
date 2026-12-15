@@ -1,0 +1,16 @@
+{
+  "name": "@riverpen/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./redirect": {
+      "types": "./src/redirect.d.ts",
+      "default": "./src/redirect.js"
+    }
+  },
+  "peerDependencies": {
+    "zod": "^4.6.7"
+  }
+}

@@ -32,7 +32,7 @@ export default function CourseOutline({ courseId, sections, progress, activeLess
                                                 }`}
                                         >
                                             {lesson.completed ? (
-                                                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                                                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
                                             ) : active ? (
                                                 <PlayCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                                             ) : (

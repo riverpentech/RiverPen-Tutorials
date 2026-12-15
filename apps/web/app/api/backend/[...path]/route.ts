@@ -5,6 +5,7 @@ type RouteContext = {
 };
 
 const BLOCKED_PREFIXES = new Set(["auth"]);
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 function mergeSetCookies(current: string, setCookies: string[]): string {
   const cookieValues = new Map<string, string>();
@@ -35,6 +36,16 @@ async function forward(
   context: RouteContext,
 ): Promise<Response> {
   const { path } = await context.params;
+  const incomingUrl = new URL(request.url);
+  if (
+    MUTATING_METHODS.has(request.method) &&
+    request.headers.get("origin") !== incomingUrl.origin
+  ) {
+    return Response.json(
+      { message: "This request origin is not allowed." },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   if (!path.length || BLOCKED_PREFIXES.has(path[0] ?? "")) {
     return Response.json(
       { message: "Not found." },
@@ -42,7 +53,6 @@ async function forward(
     );
   }
 
-  const incomingUrl = new URL(request.url);
   const targetPath = path.map((segment) => encodeURIComponent(segment)).join("/");
   const targetUrl = `${getApiBaseUrl()}/${targetPath}${incomingUrl.search}`;
 

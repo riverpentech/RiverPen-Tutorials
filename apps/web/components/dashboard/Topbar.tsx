@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/ModeToggle";
 import type { DashboardUser } from "@/components/dashboard/types";
+import { listMyNotifications } from "@/files/engagement.functions";
+import { useClientQuery } from "@/lib/client-data-hooks";
 
 type TopbarProps = {
   menuOpen: boolean;
@@ -21,6 +23,11 @@ export default function Topbar({
   signingOut,
   user,
 }: TopbarProps) {
+  const { data: notifications, error: notificationError } = useClientQuery(listMyNotifications, ["notification-indicator", user?.id], undefined, {
+    enabled: Boolean(user?.id),
+    refetchInterval: 30000,
+  });
+  const unread = notifications?.unread ?? 0;
   const isInstructor = user?.role === "INSTRUCTOR" || user?.role === "ADMIN";
   const displayName =
     user?.fullName.trim() || user?.email.trim() || "Learner";
@@ -37,9 +44,10 @@ export default function Topbar({
     <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
       <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
         <button
+          id="dashboard-menu-toggle"
           type="button"
           onClick={onMenu}
-          className="cursor-none rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+          className=" rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
           aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
           aria-controls="dashboard-sidebar"
           aria-expanded={menuOpen}
@@ -57,10 +65,14 @@ export default function Topbar({
           <ModeToggle />
           <Link
             href="/notifications"
-            aria-label="Notifications"
-            className="cursor-none rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+            aria-label={notificationError ? "Notifications, unread count may be out of date" : unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+            title={notificationError ? "Unread count may be out of date" : undefined}
+            className="relative rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <Bell className="h-4 w-4" aria-hidden="true" />
+            {unread > 0 && (
+              <span aria-hidden="true" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" />
+            )}
           </Link>
 
           <Button
@@ -70,16 +82,17 @@ export default function Topbar({
             onClick={onSignOut}
             disabled={signingOut}
             aria-label="Sign out"
-            className="cursor-none"
+            className=""
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Sign out</span>
           </Button>
 
-          <div
+          <Link
+            href="/profile"
             role="group"
-            className="flex items-center gap-2 rounded-lg border border-border py-1 pl-1 pr-2"
-            aria-label={`Signed in as ${displayName}`}
+            className="flex items-center gap-2 rounded-lg border border-border py-1 pl-1 pr-2 transition-colors hover:bg-muted"
+            aria-label={`Signed in as ${displayName} — open profile`}
           >
             <span
               aria-hidden="true"
@@ -90,7 +103,7 @@ export default function Topbar({
             <span className="hidden max-w-40 truncate text-sm font-medium sm:inline">
               {displayName}
             </span>
-          </div>
+          </Link>
         </div>
       </div>
     </header>

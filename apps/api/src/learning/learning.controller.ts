@@ -15,16 +15,10 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import {
-  CreateAssessmentDto,
-  CreateAssignmentDto,
-  CreateCourseDto,
   CreateCourseReviewDto,
-  CreateLessonDto,
-  CreateSectionDto,
   GradeAssignmentSubmissionDto,
   RecordAssessmentResultDto,
   SubmitAssignmentDto,
-  UpdateCourseDto,
   UpdateLessonProgressDto,
 } from './dto/course.dto.js';
 import {
@@ -36,82 +30,6 @@ import { LearningService } from './learning.service.js';
 @Controller('learning')
 export class LearningController {
   constructor(private readonly learning: LearningService) {}
-
-  @Get('courses')
-  listCourses() {
-    return this.learning.listCourses();
-  }
-
-  @Get('courses/:slug')
-  getCourse(@Param('slug') slug: string) {
-    return this.learning.getCourse(slug);
-  }
-
-  @Post('courses')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('INSTRUCTOR', 'ADMIN')
-  createCourse(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() input: CreateCourseDto,
-  ) {
-    return this.learning.createCourse(user, input);
-  }
-
-  @Patch('courses/:courseId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('INSTRUCTOR', 'ADMIN')
-  updateCourse(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('courseId') courseId: string,
-    @Body() input: UpdateCourseDto,
-  ) {
-    return this.learning.updateCourse(user, courseId, input);
-  }
-
-  @Post('courses/:courseId/sections')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('INSTRUCTOR', 'ADMIN')
-  createSection(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('courseId') courseId: string,
-    @Body() input: CreateSectionDto,
-  ) {
-    return this.learning.createSection(user, courseId, input);
-  }
-
-  @Post('courses/:courseId/sections/:sectionId/lessons')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('INSTRUCTOR', 'ADMIN')
-  createLesson(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('courseId') courseId: string,
-    @Param('sectionId') sectionId: string,
-    @Body() input: CreateLessonDto,
-  ) {
-    return this.learning.createLesson(user, courseId, sectionId, input);
-  }
-
-  @Post('courses/:courseId/assignments')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('INSTRUCTOR', 'ADMIN')
-  createAssignment(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('courseId') courseId: string,
-    @Body() input: CreateAssignmentDto,
-  ) {
-    return this.learning.createAssignment(user, courseId, input);
-  }
-
-  @Post('courses/:courseId/assessments')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('INSTRUCTOR', 'ADMIN')
-  createAssessment(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('courseId') courseId: string,
-    @Body() input: CreateAssessmentDto,
-  ) {
-    return this.learning.createAssessment(user, courseId, input);
-  }
 
   @Get('dashboard')
   @UseGuards(JwtAuthGuard, RolesGuard)

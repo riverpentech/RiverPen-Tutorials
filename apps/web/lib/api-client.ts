@@ -134,5 +134,9 @@ export async function apiUpload(
     cache: "no-store",
     body: formData,
   });
-  return parseResponse<UploadedFileResponse>(response);
+  const uploaded = await parseResponse<UploadedFileResponse>(response);
+  return {
+    ...uploaded,
+    url: uploaded.url.replace(/^\/api\/v1\//, "/api/backend/"),
+  };
 }

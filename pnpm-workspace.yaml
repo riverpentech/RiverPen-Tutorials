@@ -8,5 +8,11 @@ minimumReleaseAgeExclude:
   - ai@7.1.4
   - cobe@2.2.0
   - lightswind@3.2.6
+allowBuilds:
+  '@parcel/watcher': true
+  '@scarf/scarf': true
+  '@tsparticles/engine': true
+  argon2: true
+  esbuild: true
 overrides:
   '@types/pg': 8.23.1

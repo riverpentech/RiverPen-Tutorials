@@ -6,8 +6,7 @@ const unwrap = (input: unknown) =>
     ? (input as { data: unknown }).data
     : input;
 
-export function getMyInstructorApplication() {
-  return apiGet<ApiRow>("instructors/applications/me").then((result): ApiRow => {
+export function toMyInstructorApplicationView(result: ApiRow): ApiRow {
     const application = result.application as ApiRow | null;
     const actor = result.actor as ApiRow | null;
     return {
@@ -35,7 +34,10 @@ export function getMyInstructorApplication() {
         : null,
       isInstructor: result.isInstructor,
     };
-  });
+}
+
+export function getMyInstructorApplication() {
+  return apiGet<ApiRow>("instructors/applications/me").then(toMyInstructorApplicationView);
 }
 
 export function submitInstructorApplication(input: unknown) {
@@ -64,10 +66,8 @@ export function updateMyProfile(input: unknown) {
   });
 }
 
-export function listInstructorApplications(input: unknown = {}) {
-  const data = unwrap(input) as Record<string, string | undefined>;
-  return apiGet<ApiRow[]>("admin/instructor-applications", data).then((items) =>
-    mapApiRows(items, (application) => ({
+export function toInstructorApplicationView(application: ApiRow): ApiRow {
+    return {
       ...application,
       full_name: application.fullName,
       experience_years: application.experienceYears,
@@ -78,7 +78,13 @@ export function listInstructorApplications(input: unknown = {}) {
       email: application.email,
       status: String(application.status).toLowerCase(),
       submitted_at: application.createdAt,
-    })),
+    };
+}
+
+export function listInstructorApplications(input: unknown = {}) {
+  const data = unwrap(input) as Record<string, string | undefined>;
+  return apiGet<ApiRow[]>("admin/instructor-applications", data).then((items) =>
+    mapApiRows(items, toInstructorApplicationView),
   );
 }
 
@@ -90,10 +96,7 @@ export function reviewInstructorApplication(input: unknown) {
   });
 }
 
-export function getCourseLearners(input: unknown) {
-  const data = unwrap(input) as { courseId: string };
-  return apiGet<ApiRow[]>(`instructors/courses/${encodeURIComponent(data.courseId)}/learners`).then((items) =>
-    mapApiRows(items, (item) => {
+export function toCourseLearnerView(item: ApiRow): ApiRow {
       const learner = item.learner as ApiRow | null | undefined;
       return ({
       ...item,
@@ -103,18 +106,26 @@ export function getCourseLearners(input: unknown) {
       completed_count: item.completedCount,
       enrolled_at: item.enrolledAt,
     });
-    }),
+}
+export function getCourseLearners(input: unknown) {
+  const data = unwrap(input) as { courseId: string };
+  return apiGet<ApiRow[]>(`instructors/courses/${encodeURIComponent(data.courseId)}/learners`).then((items) =>
+    mapApiRows(items, toCourseLearnerView),
   );
 }
 
-export function getInstructorAnalytics(input: unknown = {}) {
-  const data = unwrap(input) as Record<string, string | undefined>;
-  return apiGet<ApiRow>("instructors/analytics", data).then((result): ApiRow => ({
+export function toInstructorAnalyticsView(result: ApiRow): ApiRow {
+  return {
     ...result,
     rows: mapApiRows((result.rows ?? []) as ApiRow[], (row) => ({
       ...row,
       id: row.courseId,
       review_count: row.reviewCount ?? 0,
     })),
-  }));
+  };
+}
+
+export function getInstructorAnalytics(input: unknown = {}) {
+  const data = unwrap(input) as Record<string, string | undefined>;
+  return apiGet<ApiRow>("instructors/analytics", data).then(toInstructorAnalyticsView);
 }

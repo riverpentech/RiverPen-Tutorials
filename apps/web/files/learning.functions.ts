@@ -20,7 +20,11 @@ export function getLearningSession(input: { courseId: string; lessonId?: string 
     lesson: result.activeLesson
       ? {
           ...result.activeLesson,
-          media_url: result.activeLesson.mediaUrl,
+          media_url: result.activeLesson.mediaUrl
+            ? /^https?:\/\//i.test(String(result.activeLesson.mediaUrl))
+              ? result.activeLesson.mediaUrl
+              : `/api/backend/files/private/${encodeURIComponent(String(result.activeLesson.mediaUrl))}`
+            : null,
           external_url: result.activeLesson.externalUrl,
           resources: mapApiRows(result.activeLesson.resources ?? [], (resource) => ({
             ...resource,

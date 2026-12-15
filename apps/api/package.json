@@ -24,6 +24,7 @@
     "migration:plan": "prisma migration plan"
   },
   "dependencies": {
+    "@riverpen/contracts": "workspace:*",
     "@animate-ui/react": "^2.4.6",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",

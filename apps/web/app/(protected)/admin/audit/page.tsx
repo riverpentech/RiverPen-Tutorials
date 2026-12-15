@@ -1,14 +1,19 @@
-"use client";
-
-import { useServerQuery } from "@/lib/legacy-api-compat";
-import { getAuditLog } from "@/files/admin.functions";
+import { serverApiJson } from "@/lib/server-api";
 import PageHeader from "@/components/shared/PageHeader";
-import LoadingBlock from "@/components/shared/LoadingBlock";
 import EmptyState from "@/components/shared/EmptyState";
 import { formatDateTime } from "@/lib/format";
 
-export default function AuditPage() {
-  const { data, isLoading } = useServerQuery(getAuditLog, ["audit-log"], { limit: 150 });
+type AuditEntry = {
+  id: string;
+  created_date: string;
+  actor_email?: string | null;
+  action: string;
+  summary?: string | null;
+};
+
+export default async function AuditPage() {
+  const { data, status } = await serverApiJson<AuditEntry[]>("admin/audit-logs?limit=150");
+  if (status !== 200 || !data) throw new Error(`Could not load the audit trail (${status}).`);
 
   return (
     <div className="space-y-6">
@@ -18,9 +23,7 @@ export default function AuditPage() {
         description="Every privileged action — approvals, moderation, refunds, configuration — recorded with the actor."
       />
 
-      {isLoading ? (
-        <LoadingBlock label="Loading the audit trail" />
-      ) : !data?.length ? (
+      {!data.length ? (
         <EmptyState title="No activity recorded yet" description="Administrative actions will be logged here." />
       ) : (
         <div className="overflow-hidden rounded-xl border border-border/80">
@@ -37,11 +40,11 @@ export default function AuditPage() {
               {data.map((entry) => (
                 <tr key={entry.id}>
                   <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{formatDateTime(entry.created_date)}</td>
-                  <td className="px-4 py-3 text-xs">{entry.actor_email}</td>
+                  <td className="px-4 py-3 text-xs">{entry.actor_email || "System"}</td>
                   <td className="px-4 py-3">
                     <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">{entry.action}</span>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">{entry.summary}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{entry.summary || "—"}</td>
                 </tr>
               ))}
             </tbody>

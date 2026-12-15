@@ -1,11 +1,11 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@/lib/legacy-api-compat";
+import { useMutation, useQueryClient } from "@/lib/client-data-hooks";
 import { useState } from "react";
 import { Loader2, Upload } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/notifications";
 import { submitAssignment } from "@/files/assignment.functions";
-import { apiUpload } from "@/lib/api-client";
+import { apiUpload, type UploadedFileResponse } from "@/lib/api-client";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,10 +37,16 @@ export default function SubmitAssignmentDialog({ assignment, trigger }) {
         }
         setUploading(true);
         try {
-            const uploaded = await apiUpload(file, "private");
+            const upload: Promise<UploadedFileResponse> = apiUpload(file, "private");
+            toast.promise(upload, {
+                loading: "Uploading your file…",
+                success: "Uploaded — submitting your work…",
+                error: "The file could not be uploaded. Check the size and try again.",
+            });
+            const uploaded = await upload;
             mutation.mutate({ assignmentId: assignment.id, file_uri: uploaded.id, file_name: uploaded.fileName, note });
         } catch {
-            toast.error("The file could not be uploaded. Check the size and try again.");
+            // toast.promise already surfaced the failure.
         } finally {
             setUploading(false);
         }

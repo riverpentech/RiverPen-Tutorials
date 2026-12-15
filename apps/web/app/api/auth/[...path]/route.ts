@@ -15,12 +15,23 @@ const allowedMethods: Record<string, string[]> = {
   "reset-password": ["POST"],
   "verify-email": ["POST"],
 };
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 async function forward(
   request: Request,
   context: RouteContext,
 ): Promise<Response> {
   const { path } = await context.params;
+  const incomingUrl = new URL(request.url);
+  if (
+    MUTATING_METHODS.has(request.method) &&
+    request.headers.get("origin") !== incomingUrl.origin
+  ) {
+    return Response.json(
+      { message: "This request origin is not allowed." },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 
   if (path.length !== 1 || !allowedMethods[path[0]]?.includes(request.method)) {
     return Response.json(
@@ -42,7 +53,7 @@ async function forward(
 
   const headers = new Headers({
     Accept: "application/json",
-    Origin: new URL(request.url).origin,
+    Origin: incomingUrl.origin,
   });
   const cookie = request.headers.get("cookie");
   const contentType = request.headers.get("content-type");

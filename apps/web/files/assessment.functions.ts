@@ -1,12 +1,13 @@
 import { apiDelete, apiGet, apiPost } from "@/lib/api-client";
 import { mapApiRows, type ApiRow } from "@/files/api-shapes";
+import { SubmitAssessmentAttemptSchema } from "@riverpen/contracts";
 
 const unwrap = (input: unknown) =>
   input && typeof input === "object" && "data" in input
     ? (input as { data: unknown }).data
     : input;
 
-function toAssessmentView(assessment: ApiRow): ApiRow {
+export function toAssessmentView(assessment: ApiRow): ApiRow {
   const course = assessment.course as ApiRow | null | undefined;
   return {
     ...assessment,
@@ -67,12 +68,13 @@ export function getAttemptPaper(input: unknown) {
 
 export function submitAssessmentAttempt(input: unknown) {
   const data = unwrap(input) as { attemptId: string; answers: ApiRow[] };
-  return apiPost<ApiRow>(`assessments/attempts/${encodeURIComponent(data.attemptId)}/submit`, {
+  const submission = SubmitAssessmentAttemptSchema.parse({
     answers: data.answers.map((answer) => ({
       questionId: answer.questionId ?? answer.question_id,
       answer: answer.answer,
     })),
-  }).then((result): ApiRow => ({
+  });
+  return apiPost<ApiRow>(`assessments/attempts/${encodeURIComponent(data.attemptId)}/submit`, submission).then((result): ApiRow => ({
     ...result,
     review: mapApiRows((result.review ?? []) as ApiRow[], (entry) => ({
       ...entry,
