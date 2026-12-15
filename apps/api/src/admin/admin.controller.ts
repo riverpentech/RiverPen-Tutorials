@@ -10,8 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
-
+import { RateLimit } from '../common/rate-limit/rate-limit.decorators.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
@@ -43,8 +42,7 @@ export class AdminController {
   }
 
   @Get('users/suggestions')
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @RateLimit({ limit: 30, window: '60 s' })
   userSuggestions(@Query('q') q?: string) {
     return this.admin.userSuggestions(q);
   }

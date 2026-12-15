@@ -4,10 +4,9 @@ import {
   NotFoundException,
   Param,
   Query,
-  UseGuards,
 } from '@nestjs/common';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
+import { RateLimit } from '../common/rate-limit/rate-limit.decorators.js';
 import { CatalogService } from './catalog.service.js';
 
 @Controller('catalog')
@@ -15,15 +14,13 @@ export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
 
   @Get('courses/suggestions')
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @RateLimit({ limit: 30, window: '60 s' })
   courseSuggestions(@Query('q') q?: string) {
     return this.catalog.courseSuggestions(q);
   }
 
   @Get('courses')
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @RateLimit({ limit: 60, window: '60 s' })
   listCourses(
     @Query('q') q?: string,
     @Query('category') category?: string,
