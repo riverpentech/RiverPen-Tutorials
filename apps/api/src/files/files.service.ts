@@ -265,6 +265,7 @@ export class FilesService {
         mode: 'multipart' as const,
         uploadId,
         partSizeBytes: 16 * 1024 * 1024,
+        contentType: mimeTypeForExtension(ext),
         expiresInSeconds: 15 * 60,
       };
     }
@@ -274,6 +275,7 @@ export class FilesService {
       fileId: record.id,
       mode: 'single' as const,
       uploadUrl,
+      contentType: mimeTypeForExtension(ext),
       expiresInSeconds: 15 * 60,
     };
   }

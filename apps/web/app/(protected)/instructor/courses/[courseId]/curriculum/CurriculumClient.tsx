@@ -226,6 +226,7 @@ export default function CurriculumClient({ courseId, initialData }: { courseId: 
             {lessonDialog && (
                 <LessonDialog
                     open
+                    courseId={courseId}
                     lesson={lessonDialog.lesson}
                     saving={lessonMutation.isPending}
                     onOpenChange={(open) => !open && setLessonDialog(null)}

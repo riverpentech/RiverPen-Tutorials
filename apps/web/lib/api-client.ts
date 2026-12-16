@@ -118,25 +118,176 @@ export type UploadedFileResponse = {
   visibility: "PUBLIC" | "PRIVATE";
 };
 
+export type UploadContext = {
+  purpose?: "material" | "submission";
+  courseId?: string;
+  lessonId?: string;
+};
+
+type CloudinarySignatureResponse = {
+  cloudName: string;
+  apiKey: string;
+  signature: string;
+  params: Record<string, string | number>;
+  uploadUrl: string;
+};
+
+type CloudinaryUploadResult = {
+  public_id?: string;
+  secure_url?: string;
+  error?: { message?: string };
+};
+
+type R2InitResponse = {
+  fileId: string;
+  mode: "single" | "multipart";
+  uploadUrl?: string;
+  uploadId?: string;
+  partSizeBytes?: number;
+  contentType: string;
+};
+
+function toBrowserUrl(url: string): string {
+  return url.replace(/^\/api\/v1\//, "/api/backend/");
+}
+
+async function uploadToCloudinary(
+  file: File,
+): Promise<UploadedFileResponse> {
+  const signature = await apiPost<CloudinarySignatureResponse>(
+    "files/cloudinary/signature",
+    { kind: "public", fileName: file.name },
+  );
+
+  const formData = new FormData();
+  formData.append("file", file);
+  for (const [key, value] of Object.entries(signature.params)) {
+    formData.append(key, String(value));
+  }
+  formData.append("api_key", signature.apiKey);
+  formData.append("signature", signature.signature);
+
+  const uploadResponse = await fetch(signature.uploadUrl, {
+    method: "POST",
+    body: formData,
+  });
+  const result = (await uploadResponse
+    .json()
+    .catch(() => null)) as CloudinaryUploadResult | null;
+  if (!uploadResponse.ok || !result?.public_id) {
+    throw new ApiError(
+      result?.error?.message ?? "The image could not be uploaded to storage.",
+      uploadResponse.status,
+    );
+  }
+
+  const confirmed = await apiPost<UploadedFileResponse>(
+    "files/cloudinary/confirm",
+    {
+      kind: "public",
+      publicId: result.public_id,
+      fileName: file.name,
+    },
+  );
+  return { ...confirmed, url: toBrowserUrl(confirmed.url) };
+}
+
+async function putToR2(
+  url: string,
+  body: Blob,
+  contentType: string,
+): Promise<Response> {
+  const response = await fetch(url, {
+    method: "PUT",
+    headers: { "Content-Type": contentType },
+    body,
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      `The storage upload failed (${response.status}).`,
+      response.status,
+    );
+  }
+  return response;
+}
+
+async function uploadToR2(
+  file: File,
+  context: UploadContext,
+): Promise<UploadedFileResponse> {
+  const init = await apiPost<R2InitResponse>("files/uploads/init", {
+    fileName: file.name,
+    contentType: file.type,
+    sizeBytes: file.size,
+    purpose: context.purpose ?? "submission",
+    courseId: context.courseId,
+    lessonId: context.lessonId,
+  });
+
+  try {
+    if (init.mode === "single") {
+      if (!init.uploadUrl) {
+        throw new ApiError("The storage upload URL is missing.", 502);
+      }
+      await putToR2(init.uploadUrl, file, init.contentType);
+      const completed = await apiPost<UploadedFileResponse>(
+        "files/uploads/complete",
+        { fileId: init.fileId },
+      );
+      return { ...completed, url: toBrowserUrl(completed.url) };
+    }
+
+    if (!init.uploadId || !init.partSizeBytes) {
+      throw new ApiError("The multipart upload details are missing.", 502);
+    }
+    const partSize = init.partSizeBytes;
+    const parts: { partNumber: number; etag: string }[] = [];
+
+    for (
+      let partNumber = 1, offset = 0;
+      offset < file.size;
+      partNumber += 1, offset += partSize
+    ) {
+      const end = Math.min(offset + partSize, file.size);
+      const { url } = await apiPost<{ url: string }>(
+        "files/uploads/multipart/part",
+        { fileId: init.fileId, partNumber },
+      );
+      const response = await putToR2(
+        url,
+        file.slice(offset, end),
+        init.contentType,
+      );
+      const etag = response.headers.get("ETag");
+      if (!etag) {
+        throw new ApiError("The storage upload did not return an ETag.", 502);
+      }
+      parts.push({ partNumber, etag: etag.replace(/^"|"$/g, "") });
+    }
+
+    const completed = await apiPost<UploadedFileResponse>(
+      "files/uploads/multipart/complete",
+      { fileId: init.fileId, uploadId: init.uploadId, parts },
+    );
+    return { ...completed, url: toBrowserUrl(completed.url) };
+  } catch (error) {
+    if (init.mode === "multipart" && init.uploadId) {
+      await apiPost("files/uploads/multipart/abort", {
+        fileId: init.fileId,
+        uploadId: init.uploadId,
+      }).catch(() => undefined);
+    }
+    throw error;
+  }
+}
+
 export async function apiUpload(
   file: File,
   visibility: "public" | "private" = "public",
+  context: UploadContext = {},
 ): Promise<UploadedFileResponse> {
-  const formData = new FormData();
-  formData.append("file", file);
-
-  const endpoint =
-    visibility === "private" ? "files/upload-private" : "files/upload";
-
-  const response = await fetch(buildUrl(endpoint), {
-    method: "POST",
-    credentials: "include",
-    cache: "no-store",
-    body: formData,
-  });
-  const uploaded = await parseResponse<UploadedFileResponse>(response);
-  return {
-    ...uploaded,
-    url: uploaded.url.replace(/^\/api\/v1\//, "/api/backend/"),
-  };
+  if (visibility === "private") {
+    return uploadToR2(file, context);
+  }
+  return uploadToCloudinary(file);
 }

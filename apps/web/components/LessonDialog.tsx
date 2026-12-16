@@ -21,7 +21,7 @@ const TYPES = [
     ["presentation", "Presentation"],
 ];
 
-export default function LessonDialog({ open, onOpenChange, lesson, onSave, saving }) {
+export default function LessonDialog({ open, onOpenChange, lesson, onSave, saving, courseId }) {
     const [form, setForm] = useState({
         title: lesson?.title || "",
         type: lesson?.type || "video",
@@ -40,7 +40,11 @@ export default function LessonDialog({ open, onOpenChange, lesson, onSave, savin
         if (!file) return;
         setUploading(true);
         try {
-            const uploaded = await apiUpload(file, "private");
+            const uploaded = await apiUpload(file, "private", {
+                purpose: "material",
+                courseId,
+                lessonId: lesson?.id,
+            });
             set("media_url", uploaded.id);
             toast.success("File uploaded to protected storage.");
         } catch {
