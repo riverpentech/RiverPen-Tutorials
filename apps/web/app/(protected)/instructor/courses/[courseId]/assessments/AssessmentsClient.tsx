@@ -16,6 +16,7 @@ import CourseEditorShell from "@/components/CourseEditorShell";
 import AssessmentFormDialog from "@/components/AssessmentFormDialog";
 import QuestionDialog from "@/components/QuestionDialog";
 import LoadingBlock from "@/components/shared/LoadingBlock";
+import Skeleton from "@/components/shared/Skeleton";
 import QueryState from "@/components/shared/QueryState";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -152,7 +153,12 @@ export default function AssessmentsClient({ courseId, course, initialAssessments
                             {expanded === assessment.id && (
                                 <div className="border-t border-border/70 p-4">
                                     {questionsQuery.isLoading ? (
-                                        <p className="text-sm text-muted-foreground">Loading questions…</p>
+                                        <div className="space-y-2" role="status">
+                                            <span className="sr-only">Loading questions</span>
+                                            {[0, 1, 2].map((row) => (
+                                                <Skeleton key={row} className="h-9 w-full" />
+                                            ))}
+                                        </div>
                                     ) : questionsQuery.error ? (
                                         <p className="text-sm text-muted-foreground" role="alert">
                                             Questions could not be loaded.{" "}

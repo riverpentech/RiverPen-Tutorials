@@ -8,6 +8,7 @@ import { createDiscussionPost, listDiscussion } from "@/files/engagement.functio
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/lib/format";
+import Skeleton from "@/components/shared/Skeleton";
 
 export default function LessonDiscussion({ courseId, lessonId }) {
     const [body, setBody] = useState("");
@@ -65,7 +66,16 @@ export default function LessonDiscussion({ courseId, lessonId }) {
                         </button>
                     </p>
                 ) : isLoading ? (
-                    <p className="text-sm text-muted-foreground">Loading discussion…</p>
+                    <div className="space-y-3" role="status">
+                        <span className="sr-only">Loading discussion</span>
+                        {[0, 1].map((row) => (
+                            <div key={row} className="space-y-2 border-t border-border/70 pt-4">
+                                <Skeleton className="h-3 w-32" />
+                                <Skeleton className="h-4 w-full" />
+                                <Skeleton className="h-4 w-2/3" />
+                            </div>
+                        ))}
+                    </div>
                 ) : !data?.length ? (
                     <p className="text-sm text-muted-foreground">No questions yet — yours would be the first.</p>
                 ) : (

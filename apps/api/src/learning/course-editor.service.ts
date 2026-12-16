@@ -437,7 +437,7 @@ export class CourseEditorService {
     const sections = await this.database.orm.public.CourseSection.select('id')
       .where({ courseId })
       .all();
-    this.assertExactOrder(ids, sections.map((section) => section.id), 'sections');
+    this.assertExactOrder(ids, sections.map((section) => section.id));
     await Promise.all(ids.map((id, position) =>
       this.database.orm.public.CourseSection.where({ id, courseId }).update({ position }),
     ));
@@ -458,19 +458,19 @@ export class CourseEditorService {
     const lessons = await this.database.orm.public.Lesson.select('id')
       .where({ courseId, sectionId })
       .all();
-    this.assertExactOrder(ids, lessons.map((lesson) => lesson.id), 'lessons');
+    this.assertExactOrder(ids, lessons.map((lesson) => lesson.id));
     await Promise.all(ids.map((id, position) =>
       this.database.orm.public.Lesson.where({ id, courseId, sectionId }).update({ position }),
     ));
     return { success: true };
   }
 
-  private assertExactOrder(ids: string[], existingIds: string[], label: string) {
+  private assertExactOrder(ids: string[], existingIds: string[]) {
     if (
       ids.length !== existingIds.length ||
       ids.some((id) => !existingIds.includes(id))
     ) {
-      throw new BadRequestException(`The ${label} order must include every item exactly once.`);
+      throw new BadRequestException('The new order is invalid. Please refresh and try again.');
     }
   }
 

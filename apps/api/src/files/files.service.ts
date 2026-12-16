@@ -75,7 +75,7 @@ export class FilesService {
   ) {
     const publicId = input.publicId.trim();
     if (!publicId.startsWith(`${this.cloudinary.folderFor(input.kind)}/`)) {
-      throw new BadRequestException('The uploaded asset folder is not permitted.');
+      throw new BadRequestException('The uploaded image could not be verified.');
     }
 
     const existing = await this.database.orm.public.UploadedFile.where({
@@ -89,8 +89,11 @@ export class FilesService {
     try {
       verified = await this.cloudinary.verifyAsset(input.kind, publicId);
     } catch (error) {
+      this.logger.warn(
+        `Cloudinary verification failed for ${publicId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
       throw new BadRequestException(
-        error instanceof Error ? error.message : 'Cloudinary verification failed.',
+        'The uploaded image could not be verified. Please try again.',
       );
     }
 
@@ -138,7 +141,7 @@ export class FilesService {
 
     if (input.target === 'course-cover') {
       if (!input.targetId) {
-        throw new BadRequestException('targetId is required for course covers.');
+        throw new BadRequestException('A course is required to set a cover image.');
       }
       const course = await this.database.orm.public.Course.where({
         id: input.targetId,
@@ -299,7 +302,7 @@ export class FilesService {
     }
 
     if (!courseId) {
-      throw new BadRequestException('courseId is required for course materials.');
+      throw new BadRequestException('A course is required to upload course materials.');
     }
 
     const course = await this.database.orm.public.Course.where({
@@ -351,7 +354,7 @@ export class FilesService {
   ) {
     const record = await this.getOwnedPendingUpload(user, fileId);
     if (!record.uploadId) {
-      throw new BadRequestException('This upload is not a multipart upload.');
+      throw new BadRequestException('This upload must be started again.');
     }
     const url = await this.r2.createPartUploadUrl(
       record.storageKey,
@@ -369,10 +372,10 @@ export class FilesService {
   ) {
     const record = await this.getOwnedPendingUpload(user, fileId);
     if (record.uploadId !== uploadId) {
-      throw new BadRequestException('Multipart upload id does not match.');
+      throw new BadRequestException('The upload session is no longer valid. Please try again.');
     }
     if (!Array.isArray(parts) || parts.length === 0) {
-      throw new BadRequestException('At least one uploaded part is required.');
+      throw new BadRequestException('The upload did not finish. Please try again.');
     }
 
     await this.r2.completeMultipartUpload(
@@ -424,7 +427,7 @@ export class FilesService {
     const head = await this.r2.headObject(record.storageKey);
     if (!head) {
       throw new BadRequestException(
-        'The file has not been uploaded to storage yet.',
+        'The file upload has not finished yet.',
       );
     }
 
@@ -438,7 +441,7 @@ export class FilesService {
         status: STATUS_DELETED,
       });
       throw new BadRequestException(
-        'The uploaded object does not match the declared file size or content type.',
+        'The uploaded file did not match what was declared. Please try again.',
       );
     }
 
@@ -450,7 +453,7 @@ export class FilesService {
         status: STATUS_DELETED,
       });
       throw new BadRequestException(
-        'The uploaded file content does not match its file type.',
+        'The file contents do not match its type. Please upload a valid file.',
       );
     }
 

@@ -84,7 +84,7 @@ export default function EnrolPanel({ course }) {
                 )}
                 {accessError && !access && (
                     <p className="mt-3 text-xs text-warning" role="status">
-                        We could not verify your enrolment status — enrolling again is safe; the platform prevents duplicates.
+                        We couldn&apos;t check your enrolment status right now. Please try again in a moment.
                     </p>
                 )}
                 {access?.pending && (
