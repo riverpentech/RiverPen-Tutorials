@@ -68,6 +68,7 @@ describe('FilesService', () => {
     verifyAsset: jest.Mock;
     destroyAsset: jest.Mock;
     folderFor: jest.Mock;
+    listAssetIds: jest.Mock;
   };
   let r2: {
     createUploadUrl: jest.Mock;
@@ -92,6 +93,7 @@ describe('FilesService', () => {
       }),
       destroyAsset: jest.fn().mockResolvedValue(undefined),
       folderFor: jest.fn((kind: string) => `riverpen-tutorials/${kind === 'profile-image' ? 'profile-images' : kind === 'course-cover' ? 'course-covers' : 'public'}`),
+      listAssetIds: jest.fn().mockResolvedValue([]),
     };
     r2 = {
       createUploadUrl: jest.fn().mockResolvedValue('https://r2.example/put-signed'),
@@ -409,6 +411,49 @@ describe('FilesService', () => {
       await expect(service.deleteFile(student, 'file-1')).rejects.toBeInstanceOf(
         ForbiddenException,
       );
+    });
+  });
+
+  describe('cleanupCloudinaryOrphans', () => {
+    it('dry-runs by default and reports orphans without deleting', async () => {
+      cloudinary.listAssetIds.mockResolvedValue([
+        'riverpen-tutorials/public/keep',
+        'riverpen-tutorials/public/orphan',
+      ]);
+      db.model('UploadedFile').query.all.mockResolvedValue([
+        { publicId: 'riverpen-tutorials/public/keep', status: 'COMPLETE' },
+      ]);
+
+      const result = await service.cleanupCloudinaryOrphans();
+
+      expect(result.dryRun).toBe(true);
+      expect(result.orphanCount).toBe(1);
+      expect(result.orphans).toEqual(['riverpen-tutorials/public/orphan']);
+      expect(cloudinary.destroyAsset).not.toHaveBeenCalled();
+    });
+
+    it('deletes only unreferenced assets inside the riverpen-tutorials folder', async () => {
+      cloudinary.listAssetIds.mockResolvedValue([
+        'riverpen-tutorials/public/keep',
+        'riverpen-tutorials/public/orphan',
+        'riverpen-tutorials/course-covers/orphan-2',
+        'riverpen-tutorials/public/deleted-record',
+        'someone-elses-folder/asset',
+      ]);
+      db.model('UploadedFile').query.all.mockResolvedValue([
+        { publicId: 'riverpen-tutorials/public/keep', status: 'COMPLETE' },
+        { publicId: 'riverpen-tutorials/public/deleted-record', status: 'DELETED' },
+      ]);
+
+      const result = await service.cleanupCloudinaryOrphans(false);
+
+      expect(result.deleted).toBe(3);
+      expect(cloudinary.destroyAsset).toHaveBeenCalledTimes(3);
+      expect(cloudinary.destroyAsset).toHaveBeenCalledWith('riverpen-tutorials/public/orphan');
+      expect(cloudinary.destroyAsset).toHaveBeenCalledWith('riverpen-tutorials/course-covers/orphan-2');
+      expect(cloudinary.destroyAsset).toHaveBeenCalledWith('riverpen-tutorials/public/deleted-record');
+      expect(cloudinary.destroyAsset).not.toHaveBeenCalledWith('riverpen-tutorials/public/keep');
+      expect(cloudinary.destroyAsset).not.toHaveBeenCalledWith('someone-elses-folder/asset');
     });
   });
 });

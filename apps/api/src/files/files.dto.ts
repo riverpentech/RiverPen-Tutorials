@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -48,6 +49,13 @@ export class CloudinaryConfirmDto {
   @IsOptional()
   @IsString()
   targetId?: string;
+}
+
+export class CloudinaryCleanupDto {
+  /** Defaults to true — pass false to actually delete orphaned assets. */
+  @IsOptional()
+  @IsBoolean()
+  dryRun?: boolean;
 }
 
 export type R2UploadPurpose = 'material' | 'submission';

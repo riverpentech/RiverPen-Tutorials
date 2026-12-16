@@ -14,6 +14,7 @@ import type { Readable } from 'node:stream';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
 import { DatabaseService } from '../database/db.service.js';
 import {
+  CLOUDINARY_ROOT_FOLDER,
   CloudinaryService,
   type CloudinaryAssetKind,
 } from '../common/cloudinary/cloudinary.service.js';
@@ -663,6 +664,54 @@ export class FilesService {
     });
 
     return { success: true };
+  }
+
+  /**
+   * Removes Cloudinary assets under riverpen-tutorials/ that have no
+   * matching non-deleted UploadedFile record (abandoned uploads, failed
+   * confirms, replaced public assets). Strictly scoped to the project
+   * folder — assets outside the prefix are never listed or touched.
+   */
+  async cleanupCloudinaryOrphans(dryRun = true) {
+    const [remoteIds, records] = await Promise.all([
+      this.cloudinary.listAssetIds(),
+      this.database.orm.public.UploadedFile.select('publicId', 'status')
+        .where({ provider: PROVIDER_CLOUDINARY })
+        .all(),
+    ]);
+
+    const prefix = `${CLOUDINARY_ROOT_FOLDER}/`;
+    const referenced = new Set(
+      records
+        .filter((record) => record.status !== STATUS_DELETED && record.publicId)
+        .map((record) => record.publicId as string),
+    );
+
+    const scoped = remoteIds.filter((id) => id.startsWith(prefix));
+    const orphans = scoped.filter((id) => !referenced.has(id));
+
+    let deleted = 0;
+    if (!dryRun) {
+      for (const publicId of orphans) {
+        try {
+          await this.cloudinary.destroyAsset(publicId);
+          deleted += 1;
+        } catch (error) {
+          this.logger.warn(
+            `Failed to delete orphaned Cloudinary asset ${publicId}: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+      }
+    }
+
+    return {
+      dryRun,
+      scanned: scoped.length,
+      referenced: referenced.size,
+      orphanCount: orphans.length,
+      deleted,
+      orphans: orphans.slice(0, 50),
+    };
   }
 
   // ------------------------------------------------------------------
