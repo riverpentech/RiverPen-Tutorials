@@ -61,28 +61,42 @@ export default function CourseDetailsForm({
 }: CourseDetailsFormProps) {
   const prefersReducedMotion = useReducedMotion();
 
-  const initialState = useMemo(
-    () => ({
+  const initialState = useMemo(() => {
+    // The editor API returns camelCase; older callers pass snake_case.
+    const pick = (...keys: string[]) => {
+      for (const key of keys) {
+        const value = initial?.[key];
+        if (value !== undefined && value !== null && value !== "") return value;
+      }
+      return "";
+    };
+    const categoryId = String(pick("category_id", "categoryId"));
+    const prerequisites = pick("prerequisites");
+    return {
       title: initial?.title || "",
-      short_description: initial?.short_description || "",
+      short_description: String(pick("short_description", "shortDescription")),
       description: initial?.description || "",
-      category_id: initial?.category_id || "",
-      category_name: initial?.category_name || "",
+      category_id: categoryId,
+      category_name:
+        initial?.category_name ||
+        categories.find((category) => category.id === categoryId)?.name ||
+        "",
       subcategory: initial?.subcategory || "",
       difficulty: initial?.difficulty || "beginner",
       language: initial?.language || "English",
       objectives: Array.isArray(initial?.objectives)
         ? (initial.objectives as string[])
         : [],
-      prerequisites: initial?.prerequisites || "",
-      target_audience: initial?.target_audience || "",
-      estimated_duration: Number(initial?.estimated_duration) || 0,
+      prerequisites: Array.isArray(prerequisites)
+        ? prerequisites.join("\n")
+        : String(prerequisites),
+      target_audience: String(pick("target_audience", "targetAudience")),
+      estimated_duration: Number(pick("estimated_duration", "estimatedDuration")) || 0,
       price: Number(initial?.price ?? 0),
       currency: initial?.currency || "KES",
-      thumbnail_url: initial?.thumbnail_url || "",
-    }),
-    [initial],
-  );
+      thumbnail_url: String(pick("thumbnail_url", "thumbnailUrl")),
+    };
+  }, [initial, categories]);
 
   const [form, setForm] = useState(initialState);
   const [newObjective, setNewObjective] = useState("");

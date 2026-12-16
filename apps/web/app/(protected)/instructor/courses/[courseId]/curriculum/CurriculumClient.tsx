@@ -185,7 +185,7 @@ export default function CurriculumClient({ courseId, initialData }: { courseId: 
                                                     {lesson.type}
                                                 </span>
                                                 <p className="flex-1 truncate text-sm">{lesson.title}</p>
-                                                <span className="text-xs text-muted-foreground">{lesson.duration_minutes || 0} min</span>
+                                                <span className="text-xs text-muted-foreground">{lesson.duration_minutes ?? lesson.durationMinutes ?? 0} min</span>
                                                 <Button size="sm" variant="ghost" aria-label={`Move ${lesson.title} up`} disabled={lessonIndex === 0 || reorderMutation.isPending} onClick={() => reorderMutation.mutate({ kind: "lesson", sectionId: section.id, ids: movedIds(section.lessons, lessonIndex, -1) })}>
                                                     <ArrowUp className="h-3.5 w-3.5" />
                                                 </Button>

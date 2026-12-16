@@ -33,7 +33,7 @@ export default function CourseEditorShell({ course, active, children }) {
                 </div>
                 {course.review_note && ["rejected", "suspended"].includes(course.status) && (
                     <p className="mt-2 rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
-                        Reviewer note: {course.review_note}
+                        Reviewer note: {course.review_note ?? course.reviewNote}
                     </p>
                 )}
             </div>
