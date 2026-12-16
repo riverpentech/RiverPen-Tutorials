@@ -230,6 +230,23 @@ policy so browsers can PUT parts and GET with `Range`:
 Add an R2 lifecycle rule to abort incomplete multipart uploads after 7 days
 so abandoned uploads don't accumulate storage cost.
 
+### Orphan cleanup (Cloudinary)
+
+Every Cloudinary asset lives under the `riverpen-tutorials/` folder. Assets
+can be orphaned when a signed upload is never confirmed, a confirm fails
+after upload, or a `public`-kind asset is replaced. To clean them up:
+
+```
+POST /api/v1/files/cloudinary/cleanup-orphans   (admin only)
+{ "dryRun": true }   # default — reports orphans without deleting
+{ "dryRun": false }  # actually destroys the orphaned assets
+```
+
+The endpoint lists only resources under `riverpen-tutorials/` and deletes
+those with no matching non-`DELETED` `UploadedFile.publicId`. Assets in any
+other folder are never listed or touched. Run it periodically (e.g. weekly)
+as an admin.
+
 ### Breaking changes for the frontend
 
 - `POST /files/upload` and `POST /files/upload-private` (multipart through

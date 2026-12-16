@@ -279,7 +279,7 @@ export class EngagementService {
   async markUnreadSince(user: AuthenticatedUser, since: string) {
     const sinceDate = new Date(since);
     if (Number.isNaN(sinceDate.getTime())) {
-      throw new BadRequestException('Invalid timestamp.');
+      throw new BadRequestException('The sync time is invalid. Please refresh and try again.');
     }
 
     const unread = await this.database.orm.public.Notification.where({

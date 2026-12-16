@@ -146,8 +146,7 @@ export default function MpesaCheckoutDialog({ course, open, onOpenChange }) {
                             <span>{message}</span>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            Keep this open. Access is granted by the server once Safaricom confirms the transaction — never from
-                            this browser.
+                            Keep this open. Access activated once payment is confirmed.
                         </p>
                         {timedOut && (
                             <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">

@@ -136,4 +136,32 @@ export class CloudinaryService {
   async destroyAsset(publicId: string): Promise<void> {
     await cloudinary.uploader.destroy(publicId, { type: 'upload' });
   }
+
+  /**
+   * Lists every asset public_id under the riverpen-tutorials/ root folder.
+   * Paginates through the full folder — never touches other folders.
+   */
+  async listAssetIds(): Promise<string[]> {
+    const ids: string[] = [];
+    let nextCursor: string | undefined;
+
+    do {
+      const result = (await cloudinary.api.resources({
+        type: 'upload',
+        prefix: `${CLOUDINARY_ROOT_FOLDER}/`,
+        max_results: 500,
+        ...(nextCursor ? { next_cursor: nextCursor } : {}),
+      })) as {
+        resources?: { public_id?: string }[];
+        next_cursor?: string;
+      };
+
+      for (const resource of result.resources ?? []) {
+        if (resource.public_id) ids.push(resource.public_id);
+      }
+      nextCursor = result.next_cursor;
+    } while (nextCursor);
+
+    return ids;
+  }
 }

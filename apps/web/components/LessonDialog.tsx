@@ -21,16 +21,16 @@ const TYPES = [
     ["presentation", "Presentation"],
 ];
 
-export default function LessonDialog({ open, onOpenChange, lesson, onSave, saving }) {
+export default function LessonDialog({ open, onOpenChange, lesson, onSave, saving, courseId }) {
     const [form, setForm] = useState({
         title: lesson?.title || "",
         type: lesson?.type || "video",
         content: lesson?.content || "",
-        media_url: lesson?.media_url || "",
-        external_url: lesson?.external_url || "",
-        duration_minutes: lesson?.duration_minutes || 0,
-        is_free_preview: Boolean(lesson?.is_free_preview),
-        is_mandatory: lesson?.is_mandatory !== false,
+        media_url: lesson?.media_url ?? lesson?.mediaUrl ?? "",
+        external_url: lesson?.external_url ?? lesson?.externalUrl ?? "",
+        duration_minutes: lesson?.duration_minutes ?? lesson?.durationMinutes ?? 0,
+        is_free_preview: Boolean(lesson?.is_free_preview ?? lesson?.isFreePreview),
+        is_mandatory: (lesson?.is_mandatory ?? lesson?.isMandatory) !== false,
     });
     const [uploading, setUploading] = useState(false);
 
@@ -40,7 +40,11 @@ export default function LessonDialog({ open, onOpenChange, lesson, onSave, savin
         if (!file) return;
         setUploading(true);
         try {
-            const uploaded = await apiUpload(file, "private");
+            const uploaded = await apiUpload(file, "private", {
+                purpose: "material",
+                courseId,
+                lessonId: lesson?.id,
+            });
             set("media_url", uploaded.id);
             toast.success("File uploaded to protected storage.");
         } catch {

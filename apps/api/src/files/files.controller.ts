@@ -17,9 +17,12 @@ import type { Response } from 'express';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { RolesGuard } from '../auth/roles.guard.js';
 import { RateLimit } from '../common/rate-limit/rate-limit.decorators.js';
 import { FilesService, type ResolvedFile } from './files.service.js';
 import {
+  CloudinaryCleanupDto,
   CloudinaryConfirmDto,
   CloudinarySignatureDto,
   R2CompleteUploadDto,
@@ -85,6 +88,18 @@ export class FilesController {
     @Body() input: CloudinaryConfirmDto,
   ) {
     return this.files.confirmCloudinaryUpload(user, input);
+  }
+
+  @Post('cloudinary/cleanup-orphans')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @RateLimit({ limit: 5, window: '60 s' })
+  @ApiOperation({
+    summary: 'Admin: delete Cloudinary assets under riverpen-tutorials/ with no database record (dry-run by default)',
+  })
+  cleanupCloudinaryOrphans(@Body() input: CloudinaryCleanupDto) {
+    return this.files.cleanupCloudinaryOrphans(input.dryRun !== false);
   }
 
   // ---------------------------------------------------------------

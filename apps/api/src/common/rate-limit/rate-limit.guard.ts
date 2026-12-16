@@ -105,7 +105,9 @@ export class RateLimitGuard implements CanActivate {
       limiter = new Ratelimit({
         redis: this.redis,
         limiter: Ratelimit.slidingWindow(options.limit, options.window),
-        prefix: RATE_LIMIT_KEY_PREFIX,
+        // Each limit/window pair gets its own counter namespace; otherwise
+        // every route would share a single sliding window per identifier.
+        prefix: `${RATE_LIMIT_KEY_PREFIX}${options.limit}:${options.window}:`,
         timeout: RATE_LIMIT_TIMEOUT_MS,
         analytics: false,
       });
