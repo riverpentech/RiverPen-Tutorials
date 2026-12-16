@@ -125,6 +125,23 @@ describe('RateLimitGuard', () => {
     expect(args[0]).toBe(5);
   });
 
+  it('uses separate counter namespaces per limit/window config', async () => {
+    const { context } = createContext(baseRequest);
+    await guard.canActivate(context);
+    const defaultKey = (evalMock.mock.calls[0][1] as string[])[0];
+
+    evalMock.mockClear();
+    reflector.getAllAndOverride.mockImplementation((key: unknown) =>
+      key === RATE_LIMIT_KEY ? { limit: 5, window: '60 s' } : undefined,
+    );
+    await guard.canActivate(context);
+    const overrideKey = (evalMock.mock.calls[0][1] as string[])[0];
+
+    expect(defaultKey).not.toBe(overrideKey);
+    expect(defaultKey).toContain('100:60 s');
+    expect(overrideKey).toContain('5:60 s');
+  });
+
   it('fails open when the rate limiter errors', async () => {
     evalMock.mockRejectedValue(new Error('redis down'));
     const { context } = createContext(baseRequest);
