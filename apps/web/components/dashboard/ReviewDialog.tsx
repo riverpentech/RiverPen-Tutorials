@@ -21,16 +21,28 @@ import { Textarea } from "@/components/ui/textarea";
 type ReviewDialogProps = {
   courseId: string;
   courseTitle: string;
-  trigger: ReactNode;
+  trigger?: ReactNode;
+  /** Controlled open state — omit both to use the internal trigger button. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  onSubmitted?: () => void;
 };
 
 export default function ReviewDialog({
   courseId,
   courseTitle,
   trigger,
+  open,
+  onOpenChange,
+  onSubmitted,
 }: ReviewDialogProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const dialogOpen = open ?? uncontrolledOpen;
+  const setDialogOpen = (value: boolean) => {
+    if (open === undefined) setUncontrolledOpen(value);
+    onOpenChange?.(value);
+  };
   const [rating, setRating] = useState(5);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -46,10 +58,11 @@ export default function ReviewDialog({
         });
 
         toast.success("Thanks — your review is published.");
-        setOpen(false);
+        setDialogOpen(false);
         setRating(5);
         setTitle("");
         setBody("");
+        onSubmitted?.();
         router.refresh();
       } catch (error) {
         toast.error(
@@ -62,8 +75,8 @@ export default function ReviewDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-base">
@@ -113,7 +126,7 @@ export default function ReviewDialog({
           <Button
             type="button"
             variant="outline"
-            onClick={() => setOpen(false)}
+            onClick={() => setDialogOpen(false)}
             disabled={isPending}
           >
             Cancel

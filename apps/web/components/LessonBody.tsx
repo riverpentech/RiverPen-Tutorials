@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
-import { ExternalLink, FileText, Presentation } from "lucide-react";
+import { ClipboardList, ExternalLink, FileText, ListChecks, Presentation, Workflow } from "lucide-react";
+import EducationalRenderer from "@/components/learning/EducationalRenderer";
+import QuizLesson from "@/components/learning/QuizLesson";
+import AssignmentLesson from "@/components/learning/AssignmentLesson";
+import { lessonContentToDoc } from "@/lib/lesson-content";
 
 type Lesson = {
     id: string;
@@ -11,108 +15,22 @@ type Lesson = {
     content?: string | null;
     media_url?: string | null;
     external_url?: string | null;
+    refId?: string | null;
+    ref_id?: string | null;
     lastPosition?: number;
 };
 
-const INLINE_PATTERN = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g;
+type LessonBodyProps = {
+    lesson?: Lesson | null;
+    onPosition?: ((seconds: number) => void) | null;
+    /** Resolved course assessment referenced by a `quiz` lesson. */
+    assessment?: { id: string; title?: string | null } | null;
+    /** Resolved course assignment referenced by an `assignment` lesson. */
+    assignment?: Parameters<typeof AssignmentLesson>[0]["assignment"] | null;
+};
 
-function renderInline(text: string): ReactNode[] {
-    return text.split(INLINE_PATTERN).map((part, index) => {
-        if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-            return <strong key={index} className="font-semibold text-foreground">{part.slice(2, -2)}</strong>;
-        }
-        const link = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
-        if (link) {
-            const href = link[2];
-            const external = /^https?:\/\//i.test(href);
-            return (
-                <a
-                    key={index}
-                    href={href}
-                    {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                    className="font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
-                >
-                    {link[1]}
-                </a>
-            );
-        }
-        return part;
-    });
-}
-
-function renderBlocks(content: string): ReactNode[] {
-    const lines = content.split("\n");
-    const blocks: ReactNode[] = [];
-    let list: { ordered: boolean; items: string[] } | null = null;
-
-    const flushList = () => {
-        if (!list) return;
-        const items = list.items.map((item, i) => <li key={i}>{renderInline(item)}</li>);
-        blocks.push(
-            list.ordered ? (
-                <ol key={blocks.length} className="list-decimal space-y-1.5 pl-6 marker:text-muted-foreground">
-                    {items}
-                </ol>
-            ) : (
-                <ul key={blocks.length} className="list-disc space-y-1.5 pl-6 marker:text-primary/60">
-                    {items}
-                </ul>
-            ),
-        );
-        list = null;
-    };
-
-    lines.forEach((raw, index) => {
-        const line = raw.trimEnd();
-        const trimmed = line.trim();
-
-        const heading = trimmed.match(/^(#{1,3})\s+(.*)$/);
-        if (heading) {
-            flushList();
-            const level = heading[1].length;
-            const cls =
-                level === 1
-                    ? "text-xl font-bold tracking-tight"
-                    : level === 2
-                      ? "text-lg font-bold"
-                      : "text-base font-semibold";
-            const Tag = level === 1 ? "h3" : level === 2 ? "h4" : "h5";
-            blocks.push(<Tag key={index} className={cls}>{renderInline(heading[2])}</Tag>);
-            return;
-        }
-
-        const bullet = trimmed.match(/^[-*]\s+(.*)$/);
-        if (bullet) {
-            if (!list || list.ordered) {
-                flushList();
-                list = { ordered: false, items: [] };
-            }
-            list.items.push(bullet[1]);
-            return;
-        }
-
-        const numbered = trimmed.match(/^\d+[.)]\s+(.*)$/);
-        if (numbered) {
-            if (!list || !list.ordered) {
-                flushList();
-                list = { ordered: true, items: [] };
-            }
-            list.items.push(numbered[1]);
-            return;
-        }
-
-        flushList();
-        if (trimmed) {
-            blocks.push(<p key={index}>{renderInline(trimmed)}</p>);
-        }
-    });
-    flushList();
-
-    return blocks;
-}
-
-/** Renders a lesson by content type, including lightweight rich text. */
-export default function LessonBody({ lesson, onPosition }: { lesson?: Lesson | null; onPosition?: ((seconds: number) => void) | null }) {
+/** Renders a lesson by content type using the validated rich-text document. */
+export default function LessonBody({ lesson, onPosition, assessment, assignment }: LessonBodyProps) {
     const lastSaved = useRef(0);
 
     useEffect(() => {
@@ -140,6 +58,8 @@ export default function LessonBody({ lesson, onPosition }: { lesson?: Lesson | n
             event.currentTarget.currentTime = lesson.lastPosition ?? 0;
         }
     };
+
+    const doc = lessonContentToDoc(lesson.content);
 
     return (
         <div className="space-y-5">
@@ -180,7 +100,7 @@ export default function LessonBody({ lesson, onPosition }: { lesson?: Lesson | n
                 </div>
             )}
 
-            {(lesson.type === "link" || lesson.type === "presentation") && lesson.external_url && (
+            {(["link", "external", "presentation"] as const).includes(lesson.type as "link" | "external" | "presentation") && lesson.external_url && (
                 <a
                     href={lesson.external_url}
                     target="_blank"
@@ -193,19 +113,42 @@ export default function LessonBody({ lesson, onPosition }: { lesson?: Lesson | n
                         ) : (
                             <ExternalLink className="h-4 w-4 text-primary" />
                         )}
-                        {lesson.type === "presentation" ? "Open the presentation" : "Open the linked resource"}
+                        {lesson.type === "presentation" ? "Open the presentation" : lesson.type === "external" ? "Open the external resource" : "Open the linked resource"}
                     </span>
                     <ExternalLink className="h-4 w-4 text-muted-foreground" />
                 </a>
             )}
 
-            {lesson.content && (
-                <div className="space-y-3 text-[15px] leading-relaxed text-foreground/90 [&_h3]:mt-2 [&_h4]:mt-2 [&_h5]:mt-1">
-                    {renderBlocks(lesson.content)}
+            {doc && <EducationalRenderer doc={doc} />}
+
+            {lesson.type === "quiz" && assessment && (
+                <QuizLesson assessmentId={assessment.id} title={assessment.title} />
+            )}
+
+            {lesson.type === "assignment" && assignment && (
+                <AssignmentLesson assignment={assignment} />
+            )}
+
+            {(["quiz", "assignment", "interactive"] as const).includes(lesson.type as "quiz" | "assignment" | "interactive") &&
+                !(lesson.type === "quiz" && assessment) &&
+                !(lesson.type === "assignment" && assignment) && (
+                <div className="flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/[0.05] p-4">
+                    {lesson.type === "quiz" ? (
+                        <ListChecks className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    ) : lesson.type === "assignment" ? (
+                        <ClipboardList className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    ) : (
+                        <Workflow className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    )}
+                    <p className="text-sm text-muted-foreground">
+                        {lesson.type === "quiz" && "This lesson is a knowledge check. The instructor has not linked an assessment yet — review the material above, then mark it complete."}
+                        {lesson.type === "assignment" && "This lesson involves a written assignment. The instructor has not linked an assignment yet — see the course assessments panel below."}
+                        {lesson.type === "interactive" && "This lesson includes an interactive activity. Follow the instructions above, then mark it complete."}
+                    </p>
                 </div>
             )}
 
-            {!lesson.content && !lesson.media_url && !lesson.external_url && (
+            {!doc && !lesson.media_url && !lesson.external_url && lesson.type !== "quiz" && lesson.type !== "assignment" && lesson.type !== "interactive" && (
                 <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
                     The instructor has not added content to this lesson yet.
                 </p>

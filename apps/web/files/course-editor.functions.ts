@@ -23,6 +23,11 @@ function editorPayload(input: unknown) {
       ? { prerequisites: Array.isArray(data.prerequisites) ? data.prerequisites : String(data.prerequisites).split(/\r?\n/).map((value) => value.trim()).filter(Boolean) }
       : {}),
     ...(data.target_audience !== undefined ? { targetAudience: data.target_audience } : {}),
+    ...(data.faqs !== undefined ? { faqs: data.faqs } : {}),
+    ...(data.grants_certificate !== undefined ? { grantsCertificate: data.grants_certificate } : {}),
+    ...(data.grantsCertificate !== undefined ? { grantsCertificate: data.grantsCertificate } : {}),
+    ...(data.ref_id !== undefined ? { refId: data.ref_id } : {}),
+    ...(data.refId !== undefined ? { refId: data.refId } : {}),
     ...(data.estimated_duration !== undefined ? { estimatedDuration: Number(data.estimated_duration) } : {}),
     ...(data.price !== undefined ? { price: Number(data.price) } : {}),
     ...(data.currency !== undefined ? { currency: data.currency } : {}),

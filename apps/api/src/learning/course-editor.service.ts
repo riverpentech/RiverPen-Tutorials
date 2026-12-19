@@ -13,6 +13,7 @@ import type {
   SaveLessonDto,
   SaveSectionDto,
 } from './dto/course-editor.dto.js';
+import { normalizeLessonContent } from './lesson-content.js';
 
 function slugify(value: string): string {
   const base = value
@@ -31,6 +32,28 @@ function safeJsonArray(value: string | null | undefined): string[] {
     return Array.isArray(parsed)
       ? parsed.filter((item): item is string => typeof item === 'string')
       : [];
+  } catch {
+    return [];
+  }
+}
+
+function safeJsonObjects(
+  value: string | null | undefined,
+): Array<{ question: string; answer: string }> {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is { question: unknown; answer: unknown } =>
+          Boolean(item) && typeof item === 'object',
+      )
+      .map((item) => ({
+        question: typeof item.question === 'string' ? item.question : '',
+        answer: typeof item.answer === 'string' ? item.answer : '',
+      }))
+      .filter((item) => item.question.trim() && item.answer.trim());
   } catch {
     return [];
   }
@@ -139,6 +162,8 @@ export class CourseEditorService {
       objectives: JSON.stringify(input.objectives ?? []),
       prerequisites: JSON.stringify(input.prerequisites ?? []),
       targetAudience: input.targetAudience?.trim() || null,
+      faqs: JSON.stringify(input.faqs ?? []),
+      grantsCertificate: input.grantsCertificate ?? false,
       estimatedDuration: input.estimatedDuration ?? 0,
       price: Math.max(0, Math.round(input.price ?? 0)),
       currency: input.currency?.trim() || 'KES',
@@ -213,6 +238,12 @@ export class CourseEditorService {
         : {}),
       ...(input.targetAudience !== undefined
         ? { targetAudience: input.targetAudience.trim() || null }
+        : {}),
+      ...(input.faqs !== undefined
+        ? { faqs: JSON.stringify(input.faqs) }
+        : {}),
+      ...(input.grantsCertificate !== undefined
+        ? { grantsCertificate: input.grantsCertificate }
         : {}),
       ...(input.estimatedDuration !== undefined
         ? { estimatedDuration: input.estimatedDuration }
@@ -362,6 +393,7 @@ export class CourseEditorService {
         ...course,
         objectives: safeJsonArray(course.objectives),
         prerequisites: safeJsonArray(course.prerequisites),
+        faqs: safeJsonObjects(course.faqs),
       },
       sections: sections.map((section) => ({
         ...section,
@@ -488,6 +520,34 @@ export class CourseEditorService {
       throw new NotFoundException('Section not found in this course.');
     }
 
+    const normalizedContent =
+      input.content !== undefined
+        ? normalizeLessonContent(input.content)
+        : undefined;
+
+    let refId: string | null | undefined;
+    if (input.refId !== undefined) {
+      const trimmed = input.refId.trim();
+      if (!trimmed) {
+        refId = null;
+      } else {
+        const [assessment, assignment] = await Promise.all([
+          this.database.orm.public.Assessment.select('id')
+            .where({ id: trimmed, courseId })
+            .first(),
+          this.database.orm.public.Assignment.select('id')
+            .where({ id: trimmed, courseId })
+            .first(),
+        ]);
+        if (!assessment && !assignment) {
+          throw new BadRequestException(
+            'The referenced assessment or assignment does not exist in this course.',
+          );
+        }
+        refId = trimmed;
+      }
+    }
+
     let saved;
     if (input.lessonId) {
       const existing = await this.database.orm.public.Lesson.where({
@@ -504,10 +564,14 @@ export class CourseEditorService {
       }).update({
         title: input.title.trim(),
         type: input.type,
-        content: input.content ?? existing.content,
+        content:
+          normalizedContent !== undefined
+            ? normalizedContent
+            : existing.content,
         mediaUrl: input.mediaUrl ?? existing.mediaUrl,
         externalUrl: input.externalUrl ?? existing.externalUrl,
         durationMinutes: input.durationMinutes ?? existing.durationMinutes,
+        refId: refId !== undefined ? refId : existing.refId,
         position: input.position ?? existing.position,
         isFreePreview: input.isFreePreview ?? existing.isFreePreview,
         isMandatory: input.isMandatory ?? existing.isMandatory,
@@ -523,10 +587,11 @@ export class CourseEditorService {
         sectionId: input.sectionId,
         title: input.title.trim(),
         type: input.type,
-        content: input.content ?? null,
+        content: normalizedContent,
         mediaUrl: input.mediaUrl ?? null,
         externalUrl: input.externalUrl ?? null,
         durationMinutes: input.durationMinutes ?? 0,
+        refId: refId ?? null,
         position: input.position ?? count,
         isFreePreview: input.isFreePreview ?? false,
         isMandatory: input.isMandatory ?? true,

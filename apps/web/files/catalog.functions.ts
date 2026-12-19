@@ -15,6 +15,8 @@ export function toCatalogCourse(course: ApiRow): ApiRow {
     review_count: course.reviewCount ?? 0,
     target_audience: course.targetAudience ?? "",
     review_note: course.moderationNote ?? "",
+    faqs: Array.isArray(course.faqs) ? course.faqs : [],
+    grants_certificate: Boolean(course.grantsCertificate ?? course.grants_certificate),
   };
 }
 

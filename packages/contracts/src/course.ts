@@ -13,6 +13,16 @@ export const CourseDraftInputSchema = z.object({
   objectives: z.array(z.string().max(500)).max(30).optional(),
   prerequisites: z.array(z.string().max(500)).max(30).optional(),
   targetAudience: z.string().max(500).optional(),
+  faqs: z
+    .array(
+      z.object({
+        question: z.string().trim().min(3).max(300),
+        answer: z.string().trim().min(1).max(5_000),
+      }),
+    )
+    .max(30)
+    .optional(),
+  grantsCertificate: z.boolean().optional(),
   estimatedDuration: z.number().int().min(0).max(100_000).optional(),
   price: z.number().min(0).max(10_000_000).optional(),
   currency: z.string().regex(/^[A-Z]{3}$/).optional(),

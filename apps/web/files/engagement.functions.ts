@@ -7,16 +7,21 @@ const unwrap = (input: unknown) =>
     : input;
 
 export function listCourseReviews(input: unknown) {
-  const data = unwrap(input) as { courseId: string };
-  return apiGet(`learning/courses/${encodeURIComponent(data.courseId)}/reviews`);
+  const data = unwrap(input) as { courseId: string; page?: number; limit?: number };
+  return apiGet(`learning/courses/${encodeURIComponent(data.courseId)}/reviews`, {
+    page: data.page ?? 1,
+    limit: data.limit ?? 20,
+  });
 }
 export function createCourseReview(input: unknown) {
-  const data = unwrap(input) as { courseId: string };
-  return apiPost(`learning/courses/${encodeURIComponent(data.courseId)}/reviews`, data);
+  const data = unwrap(input) as { courseId: string } & Record<string, unknown>;
+  const { courseId: _courseId, ...body } = data;
+  return apiPost(`learning/courses/${encodeURIComponent(data.courseId)}/reviews`, body);
 }
 export function updateCourseReview(input: unknown) {
-  const data = unwrap(input) as { reviewId: string };
-  return apiPatch(`engagement/reviews/${encodeURIComponent(data.reviewId)}`, data);
+  const data = unwrap(input) as { reviewId: string } & Record<string, unknown>;
+  const { reviewId, ...body } = data;
+  return apiPatch(`engagement/reviews/${encodeURIComponent(reviewId)}`, body);
 }
 export function deleteCourseReview(input: unknown) {
   const data = unwrap(input) as { reviewId: string };
@@ -27,8 +32,9 @@ export function listDiscussion(input: unknown) {
   return apiGet(`engagement/courses/${encodeURIComponent(data.courseId)}/discussions`, { lessonId: data.lessonId });
 }
 export function createDiscussionPost(input: unknown) {
-  const data = unwrap(input) as { courseId: string };
-  return apiPost(`engagement/courses/${encodeURIComponent(data.courseId)}/discussions`, data);
+  const data = unwrap(input) as { courseId: string } & Record<string, unknown>;
+  const { courseId: _courseId, ...body } = data;
+  return apiPost(`engagement/courses/${encodeURIComponent(data.courseId)}/discussions`, body);
 }
 export function deleteDiscussionPost(input: unknown) {
   const data = unwrap(input) as { postId: string };

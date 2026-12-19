@@ -32,6 +32,28 @@ function safeJsonArray(value: string | null | undefined): string[] {
   }
 }
 
+function safeJsonObjects(
+  value: string | null | undefined,
+): Array<{ question: string; answer: string }> {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is { question: unknown; answer: unknown } =>
+          Boolean(item) && typeof item === 'object',
+      )
+      .map((item) => ({
+        question: typeof item.question === 'string' ? item.question : '',
+        answer: typeof item.answer === 'string' ? item.answer : '',
+      }))
+      .filter((item) => item.question.trim() && item.answer.trim());
+  } catch {
+    return [];
+  }
+}
+
 const LIST_CACHE_TTL_MS = 45_000;
 const LIST_CACHE_MAX = 200;
 const SUGGESTION_CACHE_TTL_MS = 60_000;
@@ -203,11 +225,21 @@ export class CatalogService {
       .all();
   }
 
-  async getCourseBySlug(slug: string) {
-    const course = await this.database.orm.public.Course.where({
-      slug,
+  /** Resolves a course by slug, falling back to id for legacy links. */
+  private async findPublishedCourse(identifier: string) {
+    const bySlug = await this.database.orm.public.Course.where({
+      slug: identifier,
       status: 'PUBLISHED',
     }).first();
+    if (bySlug) return bySlug;
+    return this.database.orm.public.Course.where({
+      id: identifier,
+      status: 'PUBLISHED',
+    }).first();
+  }
+
+  async getCourseBySlug(slug: string) {
+    const course = await this.findPublishedCourse(slug);
     if (!course) {
       return null;
     }
@@ -249,7 +281,7 @@ export class CatalogService {
         status: 'PUBLISHED',
       })
         .orderBy((review) => review.createdAt.desc())
-        .limit(10)
+        .limit(30)
         .all(),
     ]);
 
@@ -272,6 +304,7 @@ export class CatalogService {
       ...course,
       objectives: safeJsonArray(course.objectives),
       prerequisites: safeJsonArray(course.prerequisites),
+      faqs: safeJsonObjects(course.faqs),
       instructor,
       category,
       sections: sections.map((section) => ({
@@ -283,9 +316,7 @@ export class CatalogService {
   }
 
   async getFreePreviewLesson(slug: string, lessonId: string) {
-    const course = await this.database.orm.public.Course.select('id', 'slug')
-      .where({ slug, status: 'PUBLISHED' })
-      .first();
+    const course = await this.findPublishedCourse(slug);
     if (!course) return null;
 
     const lesson = await this.database.orm.public.Lesson.select(

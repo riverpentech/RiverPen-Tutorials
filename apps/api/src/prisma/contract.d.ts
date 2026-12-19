@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'e0a6858080eb37d782440eab2dac656fd820014108ef9c3a3ecf72cc642d5b94'>;
+  StorageHashBase<'06edcb3b62d1b1eb303a96cd7619f183d1110fd86ab3c2dd5307f7405162b588'>;
 export type ExecutionHash =
   ExecutionHashBase<'1daf438f05107a262028eb7350f79a8f20a9dea09b2cf32bbf31b03002c00bdf'>;
 export type ProfileHash =
@@ -618,6 +618,8 @@ export namespace Models {
     difficulty: FieldOutputTypes['public']['Course']['difficulty'];
     enrolmentCount: FieldOutputTypes['public']['Course']['enrolmentCount'];
     estimatedDuration: FieldOutputTypes['public']['Course']['estimatedDuration'];
+    faqs: FieldOutputTypes['public']['Course']['faqs'];
+    grantsCertificate: FieldOutputTypes['public']['Course']['grantsCertificate'];
     id: FieldOutputTypes['public']['Course']['id'];
     instructorId: FieldOutputTypes['public']['Course']['instructorId'];
     language: FieldOutputTypes['public']['Course']['language'];
@@ -781,6 +783,7 @@ export namespace Models {
     isMandatory: FieldOutputTypes['public']['Lesson']['isMandatory'];
     mediaUrl: FieldOutputTypes['public']['Lesson']['mediaUrl'];
     position: FieldOutputTypes['public']['Lesson']['position'];
+    refId: FieldOutputTypes['public']['Lesson']['refId'];
     sectionId: FieldOutputTypes['public']['Lesson']['sectionId'];
     title: FieldOutputTypes['public']['Lesson']['title'];
     type: FieldOutputTypes['public']['Lesson']['type'];
@@ -2049,6 +2052,22 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly faqs: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly grantsCertificate: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -3175,6 +3194,12 @@ type ContractBase = Omit<
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
                   };
+                  readonly many: false;
+                };
+                readonly refId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly sectionId: {
@@ -5459,6 +5484,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly faqs: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly grantsCertificate: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -5681,6 +5714,8 @@ type ContractBase = Omit<
                 readonly difficulty: { readonly column: 'difficulty' };
                 readonly enrolmentCount: { readonly column: 'enrolmentCount' };
                 readonly estimatedDuration: { readonly column: 'estimatedDuration' };
+                readonly faqs: { readonly column: 'faqs' };
+                readonly grantsCertificate: { readonly column: 'grantsCertificate' };
                 readonly id: { readonly column: 'id' };
                 readonly instructorId: { readonly column: 'instructorId' };
                 readonly language: { readonly column: 'language' };
@@ -6416,6 +6451,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly refId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly sectionId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -6510,6 +6549,7 @@ type ContractBase = Omit<
                 readonly isMandatory: { readonly column: 'isMandatory' };
                 readonly mediaUrl: { readonly column: 'mediaUrl' };
                 readonly position: { readonly column: 'position' };
+                readonly refId: { readonly column: 'refId' };
                 readonly sectionId: { readonly column: 'sectionId' };
                 readonly title: { readonly column: 'title' };
                 readonly type: { readonly column: 'type' };

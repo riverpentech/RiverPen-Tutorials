@@ -1606,6 +1606,20 @@
                   "kind": "scalar"
                 }
               },
+              "faqs": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "grantsCertificate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1946,6 +1960,12 @@
                 },
                 "estimatedDuration": {
                   "column": "estimatedDuration"
+                },
+                "faqs": {
+                  "column": "faqs"
+                },
+                "grantsCertificate": {
+                  "column": "grantsCertificate"
                 },
                 "id": {
                   "column": "id"
@@ -3197,6 +3217,13 @@
                   "kind": "scalar"
                 }
               },
+              "refId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "sectionId": {
                 "nullable": false,
                 "type": {
@@ -3339,6 +3366,9 @@
                 },
                 "position": {
                   "column": "position"
+                },
+                "refId": {
+                  "column": "refId"
                 },
                 "sectionId": {
                   "column": "sectionId"
@@ -6525,6 +6555,20 @@
                   },
                   "nullable": false
                 },
+                "faqs": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "grantsCertificate": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -7881,6 +7925,11 @@
                     "value": 0
                   },
                   "nullable": false
+                },
+                "refId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "sectionId": {
                   "codecId": "pg/text@1",
@@ -9717,7 +9766,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e0a6858080eb37d782440eab2dac656fd820014108ef9c3a3ecf72cc642d5b94"
+    "storageHash": "06edcb3b62d1b1eb303a96cd7619f183d1110fd86ab3c2dd5307f7405162b588"
   },
   "execution": {
     "executionHash": "1daf438f05107a262028eb7350f79a8f20a9dea09b2cf32bbf31b03002c00bdf",
