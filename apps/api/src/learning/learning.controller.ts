@@ -101,8 +101,16 @@ export class LearningController {
   }
 
   @Get('courses/:courseId/reviews')
-  listCourseReviews(@Param('courseId') courseId: string) {
-    return this.learning.listCourseReviews(courseId);
+  listCourseReviews(
+    @Param('courseId') courseId: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.learning.listCourseReviews(
+      courseId,
+      page ? Number(page) : 1,
+      limit ? Number(limit) : 20,
+    );
   }
 
   @Post('courses/:courseId/reviews')

@@ -1,0 +1,192 @@
+[
+  {
+    "id": "column.public.Course.faqs",
+    "label": "Add column \"faqs\" to \"Course\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "faqs",
+        "table": "Course"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"faqs\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Course",
+          "faqs"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"faqs\" on \"Course\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"faqs\"",
+        "sql": "ALTER TABLE \"public\".\"Course\" ADD COLUMN \"faqs\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"faqs\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Course",
+          "faqs"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"faqs\" on \"Course\""
+        }
+      },
+      {
+        "description": "verify column \"faqs\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Course",
+          "faqs",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Course.grantsCertificate",
+    "label": "Add column \"grantsCertificate\" to \"Course\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "grantsCertificate",
+        "table": "Course"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"grantsCertificate\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Course",
+          "grantsCertificate"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"grantsCertificate\" on \"Course\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"grantsCertificate\"",
+        "sql": "ALTER TABLE \"public\".\"Course\" ADD COLUMN \"grantsCertificate\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"grantsCertificate\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Course",
+          "grantsCertificate"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"grantsCertificate\" on \"Course\""
+        }
+      },
+      {
+        "description": "verify column \"grantsCertificate\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Course",
+          "grantsCertificate",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"grantsCertificate\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Course",
+          "grantsCertificate",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Lesson.refId",
+    "label": "Add column \"refId\" to \"Lesson\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "refId",
+        "table": "Lesson"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"refId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Lesson",
+          "refId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"refId\" on \"Lesson\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"refId\"",
+        "sql": "ALTER TABLE \"public\".\"Lesson\" ADD COLUMN \"refId\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"refId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Lesson",
+          "refId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"refId\" on \"Lesson\""
+        }
+      },
+      {
+        "description": "verify column \"refId\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Lesson",
+          "refId",
+          "text"
+        ]
+      }
+    ]
+  }
+]

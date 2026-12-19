@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import LoadingBlock from "@/components/shared/LoadingBlock";
+import EducationalRenderer from "@/components/learning/EducationalRenderer";
+import { lessonContentToDoc } from "@/lib/lesson-content";
 import { serverApiRequest } from "@/lib/server-api";
 import { FreePreviewLessonSchema } from "@riverpen/contracts";
 
@@ -53,7 +55,10 @@ async function PreviewContent({ params }: { params: Promise<{ slug: string; less
         {(lesson.type === "link" || lesson.type === "presentation") && externalUrl && (
           <a href={externalUrl} target="_blank" rel="noreferrer" className="font-medium text-primary underline">Open lesson resource</a>
         )}
-        {lesson.content && <div className="space-y-3 text-sm leading-7">{lesson.content.split("\n").filter((line) => line.trim()).map((line, index) => <p key={index}>{line}</p>)}</div>}
+        {(() => {
+          const doc = lessonContentToDoc(lesson.content);
+          return doc ? <EducationalRenderer doc={doc} /> : null;
+        })()}
         {!lesson.content && !mediaUrl && !externalUrl && <p className="text-sm text-muted-foreground">This lesson does not have preview content yet.</p>}
       </section>
     </main>

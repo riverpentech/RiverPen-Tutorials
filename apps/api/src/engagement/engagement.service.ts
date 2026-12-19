@@ -302,7 +302,7 @@ export class EngagementService {
     return { success: true, at: new Date().toISOString() };
   }
 
-  private async refreshCourseRating(courseId: string) {
+  async refreshCourseRating(courseId: string) {
     const reviews = await this.database.orm.public.CourseReview.select('rating')
       .where({ courseId, status: 'PUBLISHED' })
       .all();

@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import {
   IsArray,
   ArrayNotEmpty,
@@ -12,7 +13,20 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
+
+export class CourseFaqDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(300)
+  question!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(5_000)
+  answer!: string;
+}
 
 export class EditorCreateCourseDto {
   @IsString()
@@ -57,6 +71,16 @@ export class EditorCreateCourseDto {
   @IsString()
   @MaxLength(500)
   targetAudience?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CourseFaqDto)
+  faqs?: CourseFaqDto[];
+
+  @IsOptional()
+  @IsBoolean()
+  grantsCertificate?: boolean;
 
   @IsOptional()
   @IsInt()
@@ -126,6 +150,16 @@ export class EditorUpdateCourseDto {
   targetAudience?: string;
 
   @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CourseFaqDto)
+  faqs?: CourseFaqDto[];
+
+  @IsOptional()
+  @IsBoolean()
+  grantsCertificate?: boolean;
+
+  @IsOptional()
   @IsInt()
   @Min(0)
   estimatedDuration?: number;
@@ -187,24 +221,34 @@ export class SaveLessonDto {
   @IsIn([
     'video',
     'text',
+    'code',
     'pdf',
     'audio',
     'image',
     'link',
+    'external',
     'presentation',
+    'quiz',
+    'assignment',
+    'interactive',
   ])
   type!:
     | 'video'
     | 'text'
+    | 'code'
     | 'pdf'
     | 'audio'
     | 'image'
     | 'link'
-    | 'presentation';
+    | 'external'
+    | 'presentation'
+    | 'quiz'
+    | 'assignment'
+    | 'interactive';
 
   @IsOptional()
   @IsString()
-  @MaxLength(100_000)
+  @MaxLength(400_000)
   content?: string;
 
   @IsOptional()
@@ -222,6 +266,11 @@ export class SaveLessonDto {
   @Min(0)
   @Max(1_000)
   durationMinutes?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  refId?: string;
 
   @IsOptional()
   @IsInt()

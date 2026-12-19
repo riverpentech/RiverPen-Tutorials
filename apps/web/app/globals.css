@@ -236,6 +236,139 @@
   }
 }
 
+/* ---- Rich educational content (editor + renderer) ---- */
+
+.lesson-editor-content .ProseMirror {
+  min-height: inherit;
+  outline: none;
+}
+
+.lesson-editor-content .ProseMirror > * + * {
+  margin-top: 0.75rem;
+}
+
+.lesson-editor-content .ProseMirror h2 {
+  margin-top: 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.lesson-editor-content .ProseMirror h3 {
+  margin-top: 1.25rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.lesson-editor-content .ProseMirror h4 {
+  margin-top: 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.lesson-editor-content .ProseMirror ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+
+.lesson-editor-content .ProseMirror ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+
+.lesson-editor-content .ProseMirror ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.25rem;
+}
+
+.lesson-editor-content .ProseMirror blockquote {
+  border-left: 3px solid var(--primary);
+  padding-left: 1rem;
+  color: var(--foreground-muted);
+  font-style: italic;
+}
+
+.lesson-editor-content .ProseMirror pre {
+  border-radius: 0.75rem;
+  background: #0d1117;
+  color: #e6edf3;
+  padding: 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+
+.lesson-editor-content .ProseMirror code {
+  border-radius: 0.25rem;
+  background: var(--muted);
+  padding: 0.1rem 0.35rem;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.85em;
+}
+
+.lesson-editor-content .ProseMirror pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+.lesson-editor-content .ProseMirror table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.lesson-editor-content .ProseMirror td,
+.lesson-editor-content .ProseMirror th {
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.75rem;
+  vertical-align: top;
+  text-align: left;
+}
+
+.lesson-editor-content .ProseMirror th {
+  background: var(--muted);
+  font-weight: 600;
+}
+
+.lesson-editor-content .ProseMirror img {
+  max-width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+}
+
+.lesson-editor-content .ProseMirror hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 1.5rem 0;
+}
+
+.lesson-editor-content .ProseMirror .selectedCell::after {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+}
+
+.lesson-editor-content .ProseMirror .tableWrapper {
+  overflow-x: auto;
+}
+
+.lesson-editor-content .ProseMirror mark {
+  border-radius: 0.2rem;
+  padding: 0 0.1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-editor-content *,
+  .lesson-content * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
 .dark {
   color-scheme: dark;
   --brand-blue-bright: #9cc4ff;

@@ -421,7 +421,7 @@ export class MpesaService {
           const user = await tx.orm.public.User.select('email')
             .where({ id: payment.learnerId })
             .first();
-          const course = await tx.orm.public.Course.select('title')
+          const course = await tx.orm.public.Course.select('title', 'slug')
             .where({ id: payment.courseId })
             .first();
           if (user && course) {
@@ -430,7 +430,7 @@ export class MpesaService {
               title: 'Payment confirmed',
               body: `Your payment for ${course.title} was confirmed. You can start learning now.`,
               type: 'PAYMENT',
-              link: `/courses/${payment.courseId}`,
+              link: `/courses/${course.slug || payment.courseId}`,
             });
             await tx.orm.public.AuditLog.create({
               actorId: payment.learnerId,

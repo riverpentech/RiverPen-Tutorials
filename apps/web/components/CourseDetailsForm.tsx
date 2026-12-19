@@ -72,6 +72,30 @@ export default function CourseDetailsForm({
     };
     const categoryId = String(pick("category_id", "categoryId"));
     const prerequisites = pick("prerequisites");
+    const rawFaqs = pick("faqs");
+    let faqs: { question: string; answer: string }[] = [];
+    if (Array.isArray(rawFaqs)) {
+      faqs = rawFaqs
+        .map((item) => ({
+          question: String((item as ApiRow)?.question ?? ""),
+          answer: String((item as ApiRow)?.answer ?? ""),
+        }))
+        .filter((item) => item.question.trim() && item.answer.trim());
+    } else if (typeof rawFaqs === "string" && rawFaqs.trim()) {
+      try {
+        const parsed = JSON.parse(rawFaqs) as unknown;
+        if (Array.isArray(parsed)) {
+          faqs = parsed
+            .map((item) => ({
+              question: String((item as ApiRow)?.question ?? ""),
+              answer: String((item as ApiRow)?.answer ?? ""),
+            }))
+            .filter((item) => item.question.trim() && item.answer.trim());
+        }
+      } catch {
+        // Malformed stored FAQs start empty.
+      }
+    }
     return {
       title: initial?.title || "",
       short_description: String(pick("short_description", "shortDescription")),
@@ -95,11 +119,16 @@ export default function CourseDetailsForm({
       price: Number(initial?.price ?? 0),
       currency: initial?.currency || "KES",
       thumbnail_url: String(pick("thumbnail_url", "thumbnailUrl")),
+      faqs,
+      grants_certificate: Boolean(
+        initial?.grants_certificate ?? initial?.grantsCertificate ?? false,
+      ),
     };
   }, [initial, categories]);
 
   const [form, setForm] = useState(initialState);
   const [newObjective, setNewObjective] = useState("");
+  const [newFaq, setNewFaq] = useState({ question: "", answer: "" });
   const [uploading, setUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -124,6 +153,22 @@ export default function CourseDetailsForm({
       "objectives",
       form.objectives.filter((_, i) => i !== index),
     );
+  };
+
+  const addFaq = () => {
+    const question = newFaq.question.trim();
+    const answer = newFaq.answer.trim();
+    if (!question || !answer) return;
+    if (form.faqs.length >= 30) {
+      toast.error("Maximum of 30 frequently asked questions allowed.");
+      return;
+    }
+    set("faqs", [...form.faqs, { question, answer }]);
+    setNewFaq({ question: "", answer: "" });
+  };
+
+  const removeFaq = (index: number) => {
+    set("faqs", form.faqs.filter((_, i) => i !== index));
   };
 
   const uploadCover = async (file?: File) => {
@@ -164,6 +209,11 @@ export default function CourseDetailsForm({
         .slice(0, 20),
       estimated_duration: Number(form.estimated_duration) || 0,
       price: Number(form.price) || 0,
+      faqs: form.faqs
+        .map((faq) => ({ question: faq.question.trim(), answer: faq.answer.trim() }))
+        .filter((faq) => faq.question && faq.answer)
+        .slice(0, 30),
+      grants_certificate: form.grants_certificate,
     });
   };
 
@@ -433,6 +483,74 @@ export default function CourseDetailsForm({
                 />
               </div>
             </div>
+
+            {/* Frequently asked questions */}
+            <div>
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-medium">Frequently asked questions</Label>
+                <span className="text-[11px] tabular-nums text-muted-foreground">
+                  {form.faqs.length} / 30 items
+                </span>
+              </div>
+
+              <div className="mt-1.5 space-y-2 rounded-lg border border-border/70 p-3">
+                <Input
+                  disabled={disabled}
+                  placeholder="Question learners commonly ask"
+                  value={newFaq.question}
+                  onChange={(e) => setNewFaq((current) => ({ ...current, question: e.target.value }))}
+                  className="transition-colors focus-visible:border-brand-blue"
+                />
+                <Textarea
+                  rows={2}
+                  disabled={disabled}
+                  placeholder="Your answer"
+                  value={newFaq.answer}
+                  onChange={(e) => setNewFaq((current) => ({ ...current, answer: e.target.value }))}
+                  className="resize-none transition-colors focus-visible:border-brand-blue"
+                />
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={disabled || !newFaq.question.trim() || !newFaq.answer.trim()}
+                    onClick={addFaq}
+                    className="px-3"
+                  >
+                    <Plus className="mr-1 size-3.5" /> Add question
+                  </Button>
+                </div>
+              </div>
+
+              {form.faqs.length > 0 && (
+                <ul className="mt-3 space-y-2">
+                  {form.faqs.map((faq, index) => (
+                    <li
+                      key={`${index}-${faq.question}`}
+                      className="rounded-lg border border-border/80 bg-background/60 px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-medium text-foreground">{faq.question}</p>
+                          <p className="mt-1 line-clamp-2 text-muted-foreground">{faq.answer}</p>
+                        </div>
+                        {!disabled && (
+                          <button
+                            type="button"
+                            onClick={() => removeFaq(index)}
+                            aria-label="Remove question"
+                            className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         </div>
 
@@ -487,6 +605,20 @@ export default function CourseDetailsForm({
                   className="pl-9 tabular-nums transition-colors focus-visible:border-brand-blue"
                 />
               </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 sm:col-span-2">
+              <input
+                id="grants-certificate"
+                type="checkbox"
+                disabled={disabled}
+                checked={form.grants_certificate}
+                onChange={(e) => set("grants_certificate", e.target.checked)}
+                className="size-4 accent-primary"
+              />
+              <Label htmlFor="grants-certificate" className="text-xs font-medium">
+                Award a certificate of completion
+              </Label>
             </div>
           </div>
 

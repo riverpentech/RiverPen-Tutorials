@@ -8,6 +8,7 @@ import {
 
 import type { AuthenticatedUser } from '../auth/auth.types.js';
 import { DatabaseService } from '../database/db.service.js';
+import { EngagementService } from '../engagement/engagement.service.js';
 import type {
   CreateCourseReviewDto,
   GradeAssignmentSubmissionDto,
@@ -18,7 +19,10 @@ import type {
 
 @Injectable()
 export class LearningService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly engagement: EngagementService,
+  ) {}
 
   async getLesson(user: AuthenticatedUser, courseId: string, lessonId: string) {
     await this.assertCourseAccess(user, courseId);
@@ -33,6 +37,7 @@ export class LearningService {
       'externalUrl',
       'durationMinutes',
       'position',
+      'refId',
       'isMandatory',
     )
       .where({ id: lessonId, courseId })
@@ -59,6 +64,7 @@ export class LearningService {
     this.assertStudent(user);
     const course = await this.database.orm.public.Course.select(
       'id',
+      'slug',
       'title',
       'price',
       'currency',
@@ -113,7 +119,7 @@ export class LearningService {
           title: 'You are enrolled',
           body: `You can now start learning ${course.title}.`,
           type: 'ENROLMENT',
-          link: `/courses/${courseId}`,
+          link: `/courses/${course.slug || courseId}`,
         });
         await tx.orm.public.AuditLog.create({
           actorId: user.id,
@@ -176,16 +182,28 @@ export class LearningService {
     );
   }
 
-  async listCourseReviews(courseId: string) {
-    const reviews = await this.database.orm.public.CourseReview.where({
+  async listCourseReviews(courseId: string, page = 1, limit = 20) {
+    const safePage = Math.max(1, Math.floor(page) || 1);
+    const safeLimit = Math.min(50, Math.max(1, Math.floor(limit) || 20));
+    const reviewsQuery = this.database.orm.public.CourseReview.where({
       courseId,
       status: 'PUBLISHED',
-    })
+    });
+
+    const totals = await reviewsQuery.aggregate((aggregate) => ({
+      total: aggregate.count(),
+    }));
+    const total = Number(
+      (totals as { total?: number } | undefined)?.total ?? 0,
+    );
+
+    const reviews = await reviewsQuery
       .orderBy((review) => review.createdAt.desc())
-      .limit(30)
+      .offset((safePage - 1) * safeLimit)
+      .limit(safeLimit)
       .all();
 
-    return Promise.all(
+    const items = await Promise.all(
       reviews.map(async (review) => ({
         ...review,
         learner: await this.database.orm.public.User.select('id', 'fullName')
@@ -193,6 +211,14 @@ export class LearningService {
           .first(),
       })),
     );
+
+    return {
+      items,
+      total,
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+    };
   }
 
   async createCourseReview(
@@ -255,6 +281,7 @@ export class LearningService {
       });
     }
 
+    await this.engagement.refreshCourseRating(courseId);
     return review;
   }
 
@@ -357,13 +384,25 @@ export class LearningService {
   ) {
     await this.assertCourseAccess(user, courseId);
 
-    const [course, sections, lessons, progressRows, enrolment, assessments, assignments] =
+    const [course, sections, lessons, progressRows, enrolment, assessments, assignments, existingReview] =
       await Promise.all([
         this.database.orm.public.Course.where({ id: courseId }).first(),
         this.database.orm.public.CourseSection.where({ courseId })
           .orderBy((section) => section.position.asc())
           .all(),
-        this.database.orm.public.Lesson.where({ courseId })
+        this.database.orm.public.Lesson.select(
+          'id',
+          'courseId',
+          'sectionId',
+          'title',
+          'type',
+          'durationMinutes',
+          'position',
+          'refId',
+          'isFreePreview',
+          'isMandatory',
+        )
+          .where({ courseId })
           .orderBy((lesson) => lesson.position.asc())
           .all(),
         this.database.orm.public.LessonProgress.where({
@@ -385,6 +424,9 @@ export class LearningService {
         })
           .orderBy((item) => item.dueAt.asc())
           .all(),
+        this.database.orm.public.CourseReview.select('id')
+          .where({ courseId, learnerId: user.id })
+          .first(),
       ]);
 
     if (!course) {
@@ -394,11 +436,31 @@ export class LearningService {
     const orderedLessons = sections.flatMap((section) =>
       lessons.filter((lesson) => lesson.sectionId === section.id),
     );
-    const activeLesson =
+    const outlineLesson =
       orderedLessons.find((lesson) => lesson.id === requestedLessonId) ??
       orderedLessons.find((lesson) => lesson.id === enrolment?.lastLessonId) ??
       orderedLessons[0] ??
       null;
+
+    const activeLesson = outlineLesson
+      ? await this.database.orm.public.Lesson.select(
+          'id',
+          'courseId',
+          'sectionId',
+          'title',
+          'type',
+          'content',
+          'mediaUrl',
+          'externalUrl',
+          'durationMinutes',
+          'position',
+          'refId',
+          'isFreePreview',
+          'isMandatory',
+        )
+          .where({ id: outlineLesson.id, courseId })
+          .first()
+      : null;
 
     const resources = activeLesson
       ? await this.database.orm.public.LearningResource.where({
@@ -472,6 +534,7 @@ export class LearningService {
       nextLessonId,
       assessments,
       assignments,
+      hasReviewed: Boolean(existingReview),
     };
   }
 

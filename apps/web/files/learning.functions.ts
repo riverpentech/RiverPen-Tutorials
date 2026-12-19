@@ -1,4 +1,4 @@
-import { apiGet, apiPatch, apiPost } from "@/lib/api-client";
+import { apiGet, apiPost } from "@/lib/api-client";
 import { ApiRow, mapApiRows } from "@/files/api-shapes";
 
 const unwrap = (input: unknown) =>
@@ -62,7 +62,10 @@ export function setLessonCompletion(input: unknown) {
 
 export function saveLessonPosition(input: unknown) {
   const data = unwrap(input) as { courseId: string; lessonId: string; position: number; seconds?: number };
-  return apiPatch(`learning/courses/${encodeURIComponent(data.courseId)}/lessons/${encodeURIComponent(data.lessonId)}/position`, data);
+  return apiPost(`learning/courses/${encodeURIComponent(data.courseId)}/lessons/${encodeURIComponent(data.lessonId)}/position`, {
+    position: data.position,
+    ...(data.seconds !== undefined ? { seconds: data.seconds } : {}),
+  });
 }
 
 export function getLearnerDashboard() {

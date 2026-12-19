@@ -1,24 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, Upload } from "lucide-react";
 import { toast } from "@/lib/notifications";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiUpload } from "@/lib/api-client";
+import EducationalEditor from "@/components/editor/EducationalEditor";
+import { listAssessmentsForCourse } from "@/files/assessment.functions";
+import { listAssignmentsForCourse } from "@/files/assignment.functions";
 
 const TYPES = [
     ["video", "Video"],
-    ["text", "Text"],
+    ["text", "Rich text lesson"],
+    ["code", "Code / technical lesson"],
     ["pdf", "PDF document"],
     ["audio", "Audio"],
     ["image", "Image"],
     ["link", "External link"],
+    ["external", "External resource"],
     ["presentation", "Presentation"],
+    ["quiz", "Quiz lesson"],
+    ["assignment", "Assignment lesson"],
+    ["interactive", "Interactive lesson"],
 ];
 
 export default function LessonDialog({ open, onOpenChange, lesson, onSave, saving, courseId }) {
@@ -31,8 +38,40 @@ export default function LessonDialog({ open, onOpenChange, lesson, onSave, savin
         duration_minutes: lesson?.duration_minutes ?? lesson?.durationMinutes ?? 0,
         is_free_preview: Boolean(lesson?.is_free_preview ?? lesson?.isFreePreview),
         is_mandatory: (lesson?.is_mandatory ?? lesson?.isMandatory) !== false,
+        ref_id: lesson?.ref_id ?? lesson?.refId ?? "",
     });
     const [uploading, setUploading] = useState(false);
+    const [linkedOptions, setLinkedOptions] = useState<{
+        type: string;
+        items: { id: string; title: string }[];
+    }>({ type: "", items: [] });
+
+    const needsRef = form.type === "quiz" || form.type === "assignment";
+
+    useEffect(() => {
+        if (!open || !needsRef || !courseId) return;
+        let cancelled = false;
+        const load = form.type === "quiz" ? listAssessmentsForCourse : listAssignmentsForCourse;
+        load({ courseId })
+            .then((items) => {
+                if (!cancelled) {
+                    setLinkedOptions({
+                        type: form.type,
+                        items: (items ?? []).map((item) => ({
+                            id: String(item.id),
+                            title: String(item.title ?? "Untitled"),
+                        })),
+                    });
+                }
+            })
+            .catch(() => undefined);
+        return () => {
+            cancelled = true;
+        };
+    }, [open, needsRef, form.type, courseId]);
+
+    const refOptions =
+        linkedOptions.type === form.type ? linkedOptions.items : [];
 
     const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
 
@@ -90,7 +129,7 @@ export default function LessonDialog({ open, onOpenChange, lesson, onSave, savin
                         </div>
                     </div>
 
-                    {["video", "audio", "pdf", "image"].includes(form.type) && (
+                    {(["video", "audio", "pdf", "image"] as const).includes(form.type) && (
                         <div>
                             <Label>Media file</Label>
                             <div className="mt-1.5 flex flex-wrap items-center gap-3">
@@ -114,7 +153,7 @@ export default function LessonDialog({ open, onOpenChange, lesson, onSave, savin
                         </div>
                     )}
 
-                    {["link", "presentation"].includes(form.type) && (
+                    {(["link", "external", "presentation"] as const).includes(form.type) && (
                         <div>
                             <Label htmlFor="lesson-link">Resource URL</Label>
                             <Input
@@ -127,16 +166,44 @@ export default function LessonDialog({ open, onOpenChange, lesson, onSave, savin
                         </div>
                     )}
 
+                    {needsRef && (
+                        <div>
+                            <Label>{form.type === "quiz" ? "Linked assessment" : "Linked assignment"}</Label>
+                            <Select
+                                value={form.ref_id || "none"}
+                                onValueChange={(value) => set("ref_id", value === "none" ? "" : value)}
+                            >
+                                <SelectTrigger className="mt-1.5">
+                                    <SelectValue placeholder="Select an assessment or assignment" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">None</SelectItem>
+                                    {refOptions.map((option) => (
+                                        <SelectItem key={option.id} value={option.id}>{option.title}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <p className="mt-1.5 text-xs text-muted-foreground">
+                                {form.type === "quiz"
+                                    ? "Students take this assessment inside the lesson."
+                                    : "Students submit work against this assignment inside the lesson."}
+                            </p>
+                        </div>
+                    )}
+
                     <div>
-                        <Label htmlFor="lesson-content">Lesson notes</Label>
-                        <Textarea
-                            id="lesson-content"
-                            rows={6}
-                            value={form.content}
-                            onChange={(e) => set("content", e.target.value)}
-                            placeholder="Written content, or instructions that accompany the media."
-                            className="mt-1.5"
-                        />
+                        <Label>Lesson content</Label>
+                        <div className="mt-1.5">
+                            <EducationalEditor
+                                content={form.content}
+                                minHeight="280px"
+                                onChange={(json) => set("content", json)}
+                            />
+                        </div>
+                        <p className="mt-1.5 text-xs text-muted-foreground">
+                            Format text, add callouts, equations, code, tables and images — no HTML needed.
+                            {needsRef ? " Instructions above the linked activity are shown to students." : ""}
+                        </p>
                     </div>
 
                     <div className="flex flex-col gap-2 text-sm">

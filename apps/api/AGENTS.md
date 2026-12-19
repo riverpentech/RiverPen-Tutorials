@@ -1,5 +1,14 @@
 # AGENTS.md
 
+## Lesson content documents
+
+`Lesson.content` accepts plain text or a serialized Tiptap/ProseMirror
+`doc`. `saveLesson` runs every write through `normalizeLessonContent`
+(`src/learning/lesson-content.ts`), which allowlists node/mark types and
+attributes, clamps sizes, and strips unsafe URLs. Do not store raw HTML or
+executable markup in lesson content — the web renderer only understands the
+sanitized schema.
+
 ## NestJS
 
 This app's version of NestJS is likely newer than what you know. https://docs.nestjs.com/llms.txt indexes its documentation, with a markdown page per chapter.

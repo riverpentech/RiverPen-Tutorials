@@ -172,6 +172,8 @@ model Course {
   objectives        String          @default("[]")
   prerequisites     String          @default("[]")
   targetAudience    String?
+  faqs              String?
+  grantsCertificate Boolean         @default(false)
   estimatedDuration Int             @default(0)
   lessonCount       Int             @default(0)
   enrolmentCount    Int             @default(0)
@@ -227,6 +229,7 @@ model Lesson {
   externalUrl     String?
   durationMinutes Int           @default(0)
   position        Int           @default(0)
+  refId           String?
   isFreePreview   Boolean       @default(false)
   isMandatory     Boolean       @default(true)
   createdAt       DateTime      @default(now())
