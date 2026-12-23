@@ -269,8 +269,8 @@ function Toolbar({ editor }: { editor: Editor }) {
         </option>
         <option value="default">Default</option>
         {TEXT_COLORS.map((color) => (
-          <option key={color} value={color}>
-            {color}
+          <option key={color.value} value={color.value}>
+            {color.name}
           </option>
         ))}
       </select>
@@ -291,8 +291,8 @@ function Toolbar({ editor }: { editor: Editor }) {
         </option>
         <option value="default">None</option>
         {HIGHLIGHT_COLORS.map((color) => (
-          <option key={color} value={color}>
-            {color}
+          <option key={color.value} value={color.value}>
+            {color.name}
           </option>
         ))}
       </select>

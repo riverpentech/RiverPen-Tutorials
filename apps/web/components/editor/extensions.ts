@@ -12,21 +12,21 @@ import { MathBlock } from "./math-node";
 import { CALLOUT_KINDS, type CalloutKind } from "@/lib/lesson-content";
 
 export const TEXT_COLORS = [
-  "#111827",
-  "#2b7fff",
-  "#15803d",
-  "#9a6000",
-  "#be123c",
-  "#6d28d9",
+  { name: "Ink", value: "#111827" },
+  { name: "Blue", value: "#2b7fff" },
+  { name: "Green", value: "#15803d" },
+  { name: "Amber", value: "#9a6000" },
+  { name: "Red", value: "#be123c" },
+  { name: "Purple", value: "#6d28d9" },
 ];
 
 export const HIGHLIGHT_COLORS = [
-  "#fef3c7",
-  "#dbeafe",
-  "#dcfce7",
-  "#fee2e2",
-  "#ede9fe",
-  "#f1f5f9",
+  { name: "Amber", value: "#fef3c7" },
+  { name: "Blue", value: "#dbeafe" },
+  { name: "Green", value: "#dcfce7" },
+  { name: "Red", value: "#fee2e2" },
+  { name: "Purple", value: "#ede9fe" },
+  { name: "Gray", value: "#f1f5f9" },
 ];
 
 export const FONT_SIZES = ["13px", "15px", "17px", "20px", "24px"];
